@@ -40,4 +40,42 @@ describe("OpenCodeInfiniteSidecarManager", () => {
     await expect(starting).resolves.toEqual({ kind: "stopped" });
     expect(statusReads).toBe(0);
   });
+  it("does not report an adopted sidecar if shutdown starts while reading status", async () => {
+    const statusRead = deferred<void>();
+    const status = deferred<{
+      ok: boolean;
+      mode: string;
+      active: string;
+      ip: string;
+      rotating: boolean;
+      recovering: boolean;
+      gate: string;
+      controlProtocol: number;
+    }>();
+    const client = {
+      isHealthy: async () => true,
+      getStatus: () => {
+        statusRead.resolve();
+        return status.promise;
+      },
+    } as unknown as OpenCodeInfiniteClient;
+    const manager = new OpenCodeInfiniteSidecarManager({ client });
+
+    const starting = Effect.runPromise(manager.start());
+    await statusRead.promise;
+    Effect.runSync(manager.stop());
+    status.resolve({
+      ok: true,
+      mode: "AUTO",
+      active: "WARP",
+      ip: "203.0.113.10",
+      rotating: false,
+      recovering: false,
+      gate: "http://127.0.0.1:18120",
+      controlProtocol: 2,
+    });
+
+    await expect(starting).resolves.toEqual({ kind: "stopped" });
+  });
+
 });
