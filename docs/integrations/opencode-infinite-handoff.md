@@ -75,6 +75,8 @@ Read the root `AGENTS.md`, `src/backend/AGENTS.md`, and the two OpenCode Infinit
 - The status response omits raw options, the gate URL, and the control token.
 - Renderer server-capability checks now recognise `opencode-infinite-control`.
 - The web provider-admin adapter now has typed calls for Infinite status, rotate, IP check, clear burned accounts, mode selection, and auto-route control; these use the selected server's Team API request context.
-- The actual settings panel, desktop adapter wiring, and persisted opt-in remain pending.
+- The renderer provider settings panel now exposes Infinite status, rotate, IP check, clear burned accounts, mode selection, and explicit auto-route enable/disable actions. It uses the selected server's scoped provider-admin API and is gated by `opencode-infinite-control` plus server administration rights.
+- English and Portuguese provider strings were added for the new controls.
+- Persisted opt-in remains pending; backend startup still requires `OPENBOT_OPENCODE_INFINITE_PROXY=1` and an explicit `INFINITE_SIDECAR` executable path.
 - `scripts/team-api-routes-e2e.ts` covers capability negotiation, status redaction, admin-only access, invalid modes, and manual actions. The script has not been run.
-- Renderer controls, persisted settings, real-sidecar validation, typecheck, and lint remain pending.
+- Typecheck, lint, UI tests, and real-sidecar validation have not been run.
