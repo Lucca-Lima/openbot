@@ -1,3 +1,4 @@
+import { tmpdir } from "node:os";
 import { Effect } from "effect";
 import { describe, expect, it, vi } from "vitest";
 import { OpenCodeInfiniteClient } from "./opencode-infinite-client";
@@ -131,6 +132,19 @@ describe("OpenCodeInfiniteSidecarManager", () => {
       { kind: "stopped" },
     ]);
     expect(healthChecks).toBe(1);
+  });
+
+
+  it("rejects a directory supplied as the sidecar executable", async () => {
+    const client = {
+      isHealthy: async () => false,
+    } as unknown as OpenCodeInfiniteClient;
+    const manager = new OpenCodeInfiniteSidecarManager({
+      client,
+      binaryPath: tmpdir(),
+    });
+
+    await expect(Effect.runPromise(manager.start())).rejects.toThrow("must point to a file");
   });
 
 });
