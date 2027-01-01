@@ -6,3 +6,6 @@ Adds host-scoped IPC and additive Team API V10 routes to read and save the persi
 The startup settings routes use the separate `opencode-infinite-settings-v1` capability. Hosts that only advertise the existing runtime-control capability do not expose the new settings editor, preserving compatibility with older joined servers.
 
 The sidecar manager now resolves the executable in this order: persisted absolute `sidecarPath`, absolute `INFINITE_SIDECAR`, then `PATH` (`infinite-sidecar.exe` on Windows; `infinite-sidecar` on macOS/Linux). It validates regular-file status and Unix execute permission. It does not guess plugin-cache or application installation paths. Automatic OpenCode plugin package-root discovery remains unimplemented. This change has not been validated by tests or a real sidecar run.
+
+
+The sidecar manager also checks the upstream installer’s standard plugin directory before PATH lookup: `%LOCALAPPDATA%\\Programs\\opencode-infinite-plugin\\plugin` on Windows and `${XDG_DATA_HOME:-~/.local/share}/opencode-infinite-plugin/plugin` on Unix. It checks the plugin's `sidecar/bin`, `sidecar/target/release`, and `sidecar/target/debug` paths. Custom or versioned plugin directories still require the explicit `sidecarPath` or `INFINITE_SIDECAR` override. No validation has been run for this change.
