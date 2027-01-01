@@ -707,6 +707,8 @@ interface TeamApiProviders {
     | "signInCodexWithApiKey"
     | "getStatus"
     | "setProviderOn"
+    | "openCodeInfiniteSettings"
+    | "openCodeInfiniteSaveSettings"
     | "openCodeInfiniteSnapshot"
     | "openCodeInfiniteRotate"
     | "openCodeInfiniteCheckIp"
