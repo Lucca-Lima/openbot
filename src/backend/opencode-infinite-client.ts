@@ -50,7 +50,6 @@ export interface OpenCodeInfiniteActionResult {
   readonly proxy?: string;
 }
 
-/** Resolve the state directory using the same precedence as the Infinite plugin. */
 export function openCodeInfiniteStateDirectory(
   env: Readonly<Record<string, string | undefined>> = process.env,
   platform: NodeJS.Platform = process.platform,
@@ -81,10 +80,6 @@ function controlUrl(value = DEFAULT_CONTROL_URL): URL {
   return url;
 }
 
-/**
- * Opt-in bridge for an already-running Infinite gateway.
- * OpenBot does not spawn or stop the sidecar in this phase.
- */
 export function openCodeInfiniteProxyEnvironment(
   env: Readonly<Record<string, string | undefined>> = process.env,
   platform: NodeJS.Platform = process.platform,
@@ -96,8 +91,6 @@ export function openCodeInfiniteProxyEnvironment(
     HTTPS_PROXY: proxyUrl,
     ALL_PROXY: proxyUrl,
   };
-  // On Unix, lowercase names may take precedence in proxy-from-env consumers.
-  // Avoid duplicate case variants in Windows environment blocks.
   if (platform !== "win32") {
     proxyEnvironment.http_proxy = proxyUrl;
     proxyEnvironment.https_proxy = proxyUrl;
@@ -106,7 +99,6 @@ export function openCodeInfiniteProxyEnvironment(
   return filterOpenCodeInfiniteProxyEnvironment(proxyEnvironment, env);
 }
 
-/** Keep only proxy variables; never pass Infinite's OpenCode config or other host settings to ACP. */
 export function filterOpenCodeInfiniteProxyEnvironment(
   source: Readonly<Record<string, unknown>>,
   inherited: Readonly<Record<string, string | undefined>> = {},
