@@ -73,5 +73,6 @@ Read the root `AGENTS.md`, `src/backend/AGENTS.md`, and the two OpenCode Infinit
 - The V10 Team API capability routes status and manual actions to the host that runs OpenCode Infinite.
 - Desktop IPC uses scoped endpoints and runtime decoders. Mode values are checked against the supported mode union.
 - The status response omits raw options, the gate URL, and the control token.
+- Renderer server-capability checks now recognise `opencode-infinite-control`; the actual settings panel and persisted opt-in remain the next UI work.
 - `scripts/team-api-routes-e2e.ts` covers capability negotiation, status redaction, admin-only access, invalid modes, and manual actions. The script has not been run.
 - Renderer controls, persisted settings, real-sidecar validation, typecheck, and lint remain pending.
