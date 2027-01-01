@@ -9,6 +9,7 @@ import {
   oneOf,
   string,
 } from "./admin-wire";
+import { isOneOf } from "../runtime-values";
 
 export const OPENCODE_INFINITE_CAPABILITY = "opencode-infinite-control";
 
@@ -38,8 +39,7 @@ export const OPENCODE_INFINITE_ROUTES = {
 } as const;
 
 const mode: AdminDecoder = (value) => {
-  if (typeof value !== "string" || !OPENCODE_INFINITE_MODES.includes(value as OpenCodeInfiniteMode))
-    throw new Error("Invalid OpenCode Infinite mode.");
+  if (!isOneOf(OPENCODE_INFINITE_MODES, value)) throw new Error("Invalid OpenCode Infinite mode.");
   return value;
 };
 
