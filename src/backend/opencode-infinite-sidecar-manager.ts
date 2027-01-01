@@ -1,6 +1,6 @@
 import { access, stat } from "node:fs/promises";
 import { constants as fsConstants } from "node:fs";
-import { delimiter, isAbsolute, resolve } from "node:path";
+import { delimiter, isAbsolute, join, resolve } from "node:path";
 import { spawn, type ChildProcess } from "node:child_process";
 import { Effect } from "effect";
 import { OpenCodeInfiniteClient, type OpenCodeInfiniteStatus } from "./opencode-infinite-client";
@@ -136,25 +136,42 @@ export class OpenCodeInfiniteSidecarManager {
       return this.#binaryPath;
     }
 
-    const executableNames = process.platform === "win32" ? ["infinite-sidecar.exe"] : ["infinite-sidecar"];
-    const searchDirectories = (process.env.PATH ?? "").split(delimiter).filter(Boolean);
-    for (const directory of searchDirectories) {
-      for (const executableName of executableNames) {
-        const candidate = resolve(directory, executableName);
-        try {
-          const binaryInfo = await stat(candidate);
-          if (!binaryInfo.isFile()) continue;
-          await access(candidate, process.platform === "win32" ? undefined : fsConstants.X_OK);
-          return candidate;
-        } catch {
-          continue;
-        }
+    const executableName = process.platform === "win32" ? "infinite-sidecar.exe" : "infinite-sidecar";
+    const candidates = [
+      ...this.#installedPluginBinaryCandidates(executableName),
+      ...(process.env.PATH ?? "").split(delimiter).filter(Boolean).map((directory) => resolve(directory, executableName)),
+    ];
+    for (const candidate of candidates) {
+      try {
+        const binaryInfo = await stat(candidate);
+        if (!binaryInfo.isFile()) continue;
+        await access(candidate, process.platform === "win32" ? undefined : fsConstants.X_OK);
+        return candidate;
+      } catch {
+        continue;
       }
     }
 
     throw new Error(
-      "OpenCode Infinite sidecar is not running and no executable was found on PATH. Set sidecarPath or INFINITE_SIDECAR to its absolute executable path.",
+      "OpenCode Infinite sidecar is not running and no executable was found in the default plugin installation, PATH, or configured overrides. Set sidecarPath or INFINITE_SIDECAR to its absolute executable path.",
     );
+  }
+
+  #installedPluginBinaryCandidates(executableName: string): string[] {
+    const windows = process.platform === "win32";
+    const dataDirectory = windows
+      ? process.env.LOCALAPPDATA ?? process.env.USERPROFILE
+      : process.env.XDG_DATA_HOME ?? (process.env.HOME ? join(process.env.HOME, ".local", "share") : undefined);
+    if (!dataDirectory) return [];
+    const installDirectory = windows
+      ? join(dataDirectory, "Programs", "opencode-infinite-plugin")
+      : join(dataDirectory, "opencode-infinite-plugin");
+    return [
+      join(installDirectory, "plugin", "sidecar", "bin", executableName),
+      join(installDirectory, "plugin", "sidecar", "target", "release", executableName),
+      join(installDirectory, "plugin", "sidecar", "target", "debug", executableName),
+    ];
+  }
   }
 
   state(): Effect.Effect<OpenCodeInfiniteSidecarState, Error> {
