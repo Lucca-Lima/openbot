@@ -44,7 +44,7 @@ Continue the OpenCode Infinite integration in this fork. Keep the integration li
 
 1. Review the upstream GPL-3.0-only terms against this repository's PolyForm Noncommercial 1.0.0 license. Do not copy upstream source or bundle its binary before a maintainer approves the distribution model.
 2. `AgentService` reads `openbot-opencode-infinite-v1.json` from the database user-data directory. It starts or adopts the sidecar before provider startup when `settings.enabled` is true, and stops only an owned child after provider clients stop, escalating from `SIGTERM` to `SIGKILL` after a 1.5-second grace period if needed. Keep this order when changing shutdown.
-3. If support for custom or versioned plugin installation directories is needed, resolve the configured plugin entry from OpenCode's effective config with its own supported parser. Do not guess paths from OpenBot's installation directory; keep `sidecarPath`, `INFINITE_SIDECAR`, the standard install layout, and PATH lookup as supported fallbacks.
+3. If support for custom plugin installation directories is needed, resolve the configured plugin entry from OpenCode's effective config with its own supported parser. Do not guess paths from OpenBot's installation directory; keep `sidecarPath`, `INFINITE_SIDECAR`, the standard and versioned install layouts, and PATH lookup as supported fallbacks.
 4. Decide whether an enabled-but-missing sidecar should fail backend initialization or degrade by disabling the proxy bridge. Current behaviour is fail-fast before providers start; the default remains disabled.
 5. Validate the settings UI, Team API settings routes, and restart behaviour. The UI uses the selected host's scoped IPC/Team API path.
 6. The V10 Team API runtime controls and the separate `opencode-infinite-settings-v1` capability/routes are implemented with scoped desktop IPC. Older hosts that only advertise `opencode-infinite-control` keep runtime controls and do not expose the new settings editor. Keep remote calls on the selected server host; never fall back to the local sidecar. The status response excludes raw options, gate URL, and control token.
@@ -96,7 +96,7 @@ Read the root `AGENTS.md`, `src/backend/AGENTS.md`, and the two OpenCode Infinit
 ### Latest progress: executable lookup
 - Commit `2a2d1e0` adds cross-platform PATH lookup after the persisted absolute path and `INFINITE_SIDECAR` overrides.
 - Windows lookup uses `infinite-sidecar.exe`; macOS/Linux lookup uses `infinite-sidecar`. Candidates must be regular files, and Unix candidates must be executable.
-- Discovery of custom or versioned OpenCode plugin package roots remains unimplemented. The default install location is based on the upstream installer scripts; no plugin cache or OpenBot application installation paths are guessed.
+- Discovery of custom OpenCode plugin package roots remains unimplemented. The default and versioned install locations are based on the upstream installer and updater scripts; no plugin cache or OpenBot application installation paths are guessed.
 - No test, typecheck, lint, or real-sidecar run has been performed for this change.
 
 
@@ -106,4 +106,11 @@ Read the root `AGENTS.md`, `src/backend/AGENTS.md`, and the two OpenCode Infinit
 - Unix: `${XDG_DATA_HOME:-~/.local/share}/opencode-infinite-plugin/plugin/sidecar/...`.
 - Within the plugin sidecar directory, lookup checks `bin`, `target/release`, then `target/debug`. It requires an absolute data directory and validates the executable file and Unix execute permission.
 - Custom install paths and versioned plugin roots are not guessed or scanned. Configure `sidecarPath` or `INFINITE_SIDECAR` for those layouts.
+- No tests, typecheck, lint, or real-sidecar validation have been run.
+
+
+### Latest progress: versioned plugin installs
+- Commits `caf10e3` through `2581cbf` add discovery of versioned updater folders under the standard install root.
+- The manager checks version directories matching `x.y.z` or `x.y.z-n`, newest modification time first, then the legacy `plugin` directory. Each is checked at `sidecar/bin`, `sidecar/target/release`, and `sidecar/target/debug`.
+- This follows the upstream updater's documented `versions/<version>/plugin` registration layout. Custom install roots still require an explicit path.
 - No tests, typecheck, lint, or real-sidecar validation have been run.
