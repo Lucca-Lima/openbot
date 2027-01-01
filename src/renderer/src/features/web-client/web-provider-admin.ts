@@ -92,7 +92,6 @@ import {
   decodeOpenCodeInfiniteSnapshot,
 } from "@openbot/contracts/ipc-provider-admin";
 import {
-  OPENCODE_INFINITE_CAPABILITY,
   OPENCODE_INFINITE_ROUTES,
   type OpenCodeInfiniteMode,
 } from "@openbot/contracts/team-protocol/opencode-infinite-v10";
