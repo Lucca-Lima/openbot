@@ -207,27 +207,31 @@ describe("OpenCodeInfiniteSidecarManager", () => {
   it("force-kills an owned sidecar that ignores graceful shutdown", async () => {
     vi.useFakeTimers();
     const child = new EventEmitter() as unknown as ChildProcess;
-    child.exitCode = null;
-    child.signalCode = null;
+    Object.defineProperties(child, {
+      exitCode: { value: null, writable: true },
+      signalCode: { value: null, writable: true },
+    });
     const kill = vi.fn(() => true);
     child.kill = kill;
+    const health = deferred<boolean>();
+    let healthChecks = 0;
     const client = {
-      isHealthy: async () => false,
+      isHealthy: () => (++healthChecks === 1 ? Promise.resolve(false) : health.promise),
     } as unknown as OpenCodeInfiniteClient;
+    const spawned = deferred<void>();
     const manager = new OpenCodeInfiniteSidecarManager({
       client,
       binaryPath: "/unused",
-      spawnProcess: vi.fn(() => child) as unknown as typeof import("node:child_process").spawn,
+      spawnProcess: vi.fn(() => {
+        spawned.resolve();
+        return child;
+      }) as unknown as typeof import("node:child_process").spawn,
       stopGracePeriodMs: 50,
     });
 
     try {
-      // The test only needs to establish ownership; the health check remains pending
-      // until shutdown, which also exercises the startup cancellation path.
-      const health = deferred<boolean>();
-      client.isHealthy = () => health.promise;
       const starting = Effect.runPromise(manager.start());
-      await Promise.resolve();
+      await spawned.promise;
       Effect.runSync(manager.stop());
       expect(kill).toHaveBeenCalledWith("SIGTERM");
       health.resolve(false);
