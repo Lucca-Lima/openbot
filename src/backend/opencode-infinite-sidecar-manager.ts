@@ -38,10 +38,12 @@ export class OpenCodeInfiniteSidecarManager {
   }
 
   async #startOnce(): Promise<OpenCodeInfiniteSidecarState> {
-    if (await this.#client.isHealthy()) {
-      return { kind: "adopted", status: await this.#client.getStatus() };
-    }
+    const alreadyHealthy = await this.#client.isHealthy();
     if (this.#stopped) return { kind: "stopped" };
+    if (alreadyHealthy) {
+      const status = await this.#client.getStatus();
+      return this.#stopped ? { kind: "stopped" } : { kind: "adopted", status };
+    }
     if (!this.#binaryPath) {
       throw new Error("OpenCode Infinite sidecar is not running. Set INFINITE_SIDECAR to its executable path to allow OpenBot to start it.");
     }
@@ -77,7 +79,12 @@ export class OpenCodeInfiniteSidecarManager {
           this.#stopOwnedChild(child);
           return { kind: "stopped" };
         }
-        return { kind: "owned", status: await this.#client.getStatus() };
+        const status = await this.#client.getStatus();
+        if (this.#stopped) {
+          this.#stopOwnedChild(child);
+          return { kind: "stopped" };
+        }
+        return { kind: "owned", status };
       }
       if (this.#child !== child) {
         throw new Error("OpenCode Infinite sidecar exited before its control API became healthy.");
