@@ -9,3 +9,5 @@ The sidecar manager now resolves the executable in this order: persisted absolut
 
 
 The sidecar manager also checks the upstream installer’s standard plugin directory before PATH lookup: `%LOCALAPPDATA%\\Programs\\opencode-infinite-plugin\\plugin` on Windows and `${XDG_DATA_HOME:-~/.local/share}/opencode-infinite-plugin/plugin` on Unix. It checks the plugin's `sidecar/bin`, `sidecar/target/release`, and `sidecar/target/debug` paths. Versioned update directories under the standard install root are searched newest first. Custom install roots still require the explicit `sidecarPath` or `INFINITE_SIDECAR` override. No validation has been run for this change.
+
+An absolute `INFINITE_INSTALL_DIR` is also checked before the default plugin install root, matching the Unix updater's custom install-root override. Relative values are ignored. Custom plugin-entry paths still use the explicit executable override.
