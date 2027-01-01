@@ -54,7 +54,7 @@ export function openCodeInfiniteStateDirectory(
   env: Readonly<Record<string, string | undefined>> = process.env,
   platform: NodeJS.Platform = process.platform,
 ): string {
-  if (env.INFINITE_STATE_DIR !== undefined) return env.INFINITE_STATE_DIR;
+  if (env.INFINITE_STATE_DIR) return env.INFINITE_STATE_DIR;
   if (platform === "win32") return join(env.APPDATA || ".", "opencode-infinite-plugin");
   const configHome = env.XDG_CONFIG_HOME || (env.HOME ? join(env.HOME, ".config") : ".");
   return join(configHome, "opencode-infinite-plugin");
