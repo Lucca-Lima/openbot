@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { OpenCodeInfiniteClient } from "./opencode-infinite-client";
 import {
   filterOpenCodeInfiniteProxyEnvironment,
+  openCodeInfiniteProviderEnvironment,
   openCodeInfiniteProxyEnvironment,
   openCodeInfiniteStateDirectory,
 } from "./opencode-infinite-client";
@@ -60,6 +61,41 @@ describe("OpenCode Infinite proxy environment", () => {
       .toMatch(/[\\\\/]opencode-infinite-plugin$/u);
   });
 });
+
+
+  it("injects Infinite proxy variables only for the OpenCode provider", () => {
+    const env = {
+      OPENBOT_OPENCODE_INFINITE_PROXY: "1",
+      OPENCODE_CONFIG_CONTENT: "{private}",
+      PATH: "/usr/bin",
+    };
+    expect(openCodeInfiniteProviderEnvironment("opencode", env, "linux")).toMatchObject({
+      HTTP_PROXY: "http://127.0.0.1:18120",
+      HTTPS_PROXY: "http://127.0.0.1:18120",
+      ALL_PROXY: "http://127.0.0.1:18120",
+    });
+    for (const provider of ["claude", "codex", "gemini", "cursor", "custom"]) {
+      expect(openCodeInfiniteProviderEnvironment(provider, env, "linux")).toEqual({});
+    }
+  });
+
+  it("does not leak agent configuration or executable paths into the proxy environment", () => {
+    const result = openCodeInfiniteProviderEnvironment(
+      "opencode",
+      {
+        OPENBOT_OPENCODE_INFINITE_PROXY: "1",
+        OPENCODE_CONFIG_CONTENT: "{private-config}",
+        AUTO_JB: "enabled",
+        PATH: "/private/bin",
+        HOME: "/private/home",
+      },
+      "win32",
+    );
+    expect(result).not.toHaveProperty("OPENCODE_CONFIG_CONTENT");
+    expect(result).not.toHaveProperty("AUTO_JB");
+    expect(result).not.toHaveProperty("PATH");
+    expect(result).not.toHaveProperty("HOME");
+  });
 
 describe("OpenCode Infinite control API", () => {
   async function withClient(run: (client: OpenCodeInfiniteClient) => Promise<void>) {
