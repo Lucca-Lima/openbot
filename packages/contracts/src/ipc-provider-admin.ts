@@ -321,6 +321,8 @@ export function decodeCustomProviderResult(value: unknown): CustomProviderResult
   return value;
 }
 
+const OPENCODE_INFINITE_STATES: readonly ("owned" | "adopted")[] = ["owned", "adopted"];
+
 export interface OpenCodeInfiniteSnapshot {
   readonly available: boolean;
   readonly state: "owned" | "adopted";
@@ -343,7 +345,7 @@ export function decodeOpenCodeInfiniteSnapshot(value: unknown): OpenCodeInfinite
   if (
     !isDynamicRecord(value) ||
     typeof value.available !== "boolean" ||
-    !isOneOf(["owned", "adopted"] as const, value.state) ||
+    !isOneOf(OPENCODE_INFINITE_STATES, value.state) ||
     !isOneOf(OPENCODE_INFINITE_MODES, value.mode) ||
     !isString(value.active) ||
     value.active.length > 64 ||
