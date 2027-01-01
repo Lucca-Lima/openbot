@@ -101,6 +101,50 @@ export class OpenCodeInfiniteSidecarManager {
     });
   }
 
+  snapshot(): Effect.Effect<{ readonly state: OpenCodeInfiniteSidecarState; readonly options: import("./opencode-infinite-client").OpenCodeInfiniteOptions }, Error> {
+    return Effect.tryPromise({
+      try: async () => {
+        const state = await Effect.runPromise(this.state());
+        if (state.kind === "stopped") throw new Error("OpenCode Infinite is not running.");
+        const options = await this.#client.getOptions();
+        return { state, options };
+      },
+      catch: (error) => (error instanceof Error ? error : new Error(String(error))),
+    });
+  }
+
+  rotate(): Effect.Effect<import("./opencode-infinite-client").OpenCodeInfiniteActionResult, Error> {
+    return this.#runControl(() => this.#client.rotate());
+  }
+
+  checkIp(): Effect.Effect<import("./opencode-infinite-client").OpenCodeInfiniteActionResult, Error> {
+    return this.#runControl(() => this.#client.checkIp());
+  }
+
+  clearBurned(): Effect.Effect<import("./opencode-infinite-client").OpenCodeInfiniteActionResult, Error> {
+    return this.#runControl(() => this.#client.clearBurned());
+  }
+
+  setMode(mode: import("./opencode-infinite-client").OpenCodeInfiniteMode): Effect.Effect<import("./opencode-infinite-client").OpenCodeInfiniteActionResult, Error> {
+    return this.#runControl(() => this.#client.setMode(mode));
+  }
+
+  setAutoRoute(enabled: boolean): Effect.Effect<import("./opencode-infinite-client").OpenCodeInfiniteActionResult, Error> {
+    return this.#runControl(() => this.#client.setAutoRoute(enabled));
+  }
+
+  #runControl<T>(operation: () => Promise<T>): Effect.Effect<T, Error> {
+    return Effect.tryPromise({
+      try: async () => {
+        if (this.#stopped || !(await this.#client.isHealthy())) {
+          throw new Error("OpenCode Infinite is not running or its control API is unhealthy.");
+        }
+        return operation();
+      },
+      catch: (error) => (error instanceof Error ? error : new Error(String(error))),
+    });
+  }
+
   stop(): Effect.Effect<void> {
     return Effect.sync(() => {
       if (this.#stopped) return;
