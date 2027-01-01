@@ -471,6 +471,7 @@ import { InterfaceSizeService } from "./interface-size-service";
 import { uploadRemoteImports } from "./ipc/attachment-handlers";
 import { prepareToolRuntimeForTest } from "./ipc/mcp-server-handlers";
 import { LanguageService } from "./language-service";
+import { layeredVoiceHost } from "./layered-voice-host";
 import { LibraryFoldersService } from "./library-folders-service";
 import { LicenseDesktopService } from "./license-service";
 import { LinkAccountService } from "./link-account-service";
@@ -779,7 +780,7 @@ import {
   removeLegacyWhisperCache,
   VoiceOperationError,
 } from "./voice-model-service";
-import { LocalVoiceNoteReader } from "./voice-note-reader";
+import { LocalVoiceNoteReader, voiceWaveformReader } from "./voice-note-reader";
 import { VoicePreferenceStore } from "./voice-preference-store";
 import { createVoiceServerPreferenceStore, VoiceServerService } from "./voice-server-service";
 import { VoiceSpeechService } from "./voice-speech-service";
@@ -1315,6 +1316,7 @@ async function createMessagingServices({
   const developmentSlackCallbackPort = app.isPackaged ? 0 : Number(process.env.OPENBOT_DEV_SLACK_CALLBACK_PORT ?? 0);
   const whatsappAgent = new WhatsAppAgentRuntime();
   const telegramFiles = new SavedMessagingFiles(join(workspaceData, "telegram", "files"));
+  const waveform = voiceWaveformReader();
   const messaging = new MessagingService({
     locale: () => language.locale,
     threads: service.messaging,
@@ -1344,7 +1346,7 @@ async function createMessagingServices({
     ingress: signalIngress,
     whatsappLoader: async () => {
       const { createWhatsAppBundle } = await import("../backend/messaging/whatsapp/whatsapp-lazy");
-      return createWhatsAppBundle(join(workspaceData, "whatsapp"));
+      return createWhatsAppBundle(join(workspaceData, "whatsapp"), waveform);
     },
     whatsappAgent,
     telegramFiles,
@@ -1831,7 +1833,7 @@ export async function createApplicationServices({
   });
   const hasScreenAccess = () =>
     process.platform !== "darwin" || systemPreferences.getMediaAccessStatus("screen") === "granted";
-  const desktopShortcuts = { shortcuts: globalShortcut, shortcutInUse: macHotkeyInUse };
+  const desktopShortcuts = { shortcuts: globalShortcut, shortcutInUse: macHotkeyInUse, watchKeyDown };
   const screenAsk: ScreenAskWindowController | null = desktop
     ? new desktop.ScreenAskWindowController({
         available: windowKind !== null && !hasSeparateAgentDisplay(process.platform),
@@ -2496,7 +2498,7 @@ export async function createApplicationServices({
     Promise.all([vaultLoad, agentApiKeysRegisterLoad]).then(() =>
       Effect.runPromise(
         agentApiKeys
-          .syncVault()
+          .syncVault(store.agentIds())
           .pipe(
             Effect.catch((failure) =>
               Effect.sync(() =>
@@ -2784,20 +2786,10 @@ export async function createApplicationServices({
     ...certificateEnvironment,
     ...wslOutputEnvironment(process.platform, process.env),
   };
-  if (hostMemory) {
-    hostMemory.start();
-    teardown.push(TEARDOWN_ORDER.serverMemory, "the server memory reading", () => Effect.runPromise(hostMemory.stop()));
-  }
-  const computerMemory =
-    hostMemory === null && (process.platform === "darwin" || process.platform === "win32")
-      ? new DesktopMemory({ onError: (message, error) => logger.warn(message, toLogValue(error)) })
-      : null;
-  if (computerMemory) {
-    computerMemory.start();
-    teardown.push(TEARDOWN_ORDER.serverMemory, "the computer memory reading", () =>
-      Effect.runPromise(computerMemory.stop()),
-    );
-  }
+  const activeMemory =
+    hostMemory ?? new DesktopMemory({ onError: (message, error) => logger.warn(message, toLogValue(error)) });
+  activeMemory.start();
+  teardown.push(TEARDOWN_ORDER.serverMemory, "the memory reading", () => Effect.runPromise(activeMemory.stop()));
   const browserProfileStore = new BrowserProfileStore(store.database);
   const browserProxyStore = new BrowserProxyStore(store.database);
   const siteMemoryStore = new AgentMemoryStore(store.database);
@@ -2815,22 +2807,21 @@ export async function createApplicationServices({
     const agent = store.get(agentId);
     return agent === undefined || agentOpenBotMemoryActive(agent);
   };
-  const activeMemory = hostMemory ?? computerMemory;
   const macWindowRepair = new MacWindowRepair({ window: () => windows.getMainWindow() });
   macWindowRepair.start();
   teardown.push(TEARDOWN_ORDER.macWindowRepair, "the Mac window repair", () => macWindowRepair.dispose());
   const browserPagePreload = join(__dirname, "../preload/browserPage.cjs");
   const browser = new BrowserHost(mainWindow, store.downloadsRoot, join(app.getPath("userData"), BROWSER_STATE_FILE), {
-    memoryLow: () => (activeMemory?.level() ?? "ok") !== "ok",
-    memoryCritical: () => activeMemory?.level() === "critical",
-    ...(activeMemory ? { memoryHost: activeMemory.host } : {}),
+    memoryLow: () => activeMemory.level() !== "ok",
+    memoryCritical: () => activeMemory.level() === "critical",
+    memoryHost: activeMemory.host,
     repairNetworkService: repairStalledNetworkService,
     ...(hostMemory
       ? { tabLimit: () => hostMemory.browserTabLimit() }
       : {
-          idleMemoryLow: computerMemory
-            ? Effect.suspend(() => (computerMemory.level() !== "ok" ? Effect.succeed(true) : desktopMemoryLow))
-            : desktopMemoryLow,
+          idleMemoryLow: Effect.suspend(() =>
+            activeMemory.level() !== "ok" ? Effect.succeed(true) : desktopMemoryLow,
+          ),
         }),
     ...(process.platform === "linux" ? { processLimit: new CgroupProcessLimit() } : {}),
     browserProfile: (agentId) => {
@@ -2997,7 +2988,7 @@ export async function createApplicationServices({
   });
   const hostTurnLimits = new HostTurnLimitsPreferenceStore(
     join(app.getPath("userData"), HOST_TURN_LIMITS_PREFERENCE_FILE),
-    () => hostMemory?.turnLimit() ?? null,
+    () => activeMemory.turnLimit(),
   );
   const serverPersonality = new ServerPersonalityPreferenceStore(
     join(app.getPath("userData"), SERVER_PERSONALITY_PREFERENCE_FILE),
@@ -3410,6 +3401,7 @@ export async function createApplicationServices({
     platform: process.platform,
     drawsCursor: cuaDriverDrawsCursor,
     foregroundInput: computerUseForegroundInput,
+    extraServer: localServerChild !== null,
     onDiagnostic: (message) => {
       Effect.runFork(appendRemoteDiagnosticLog(join(app.getPath("userData"), "logs", "remote"), "cua-driver", message));
     },
@@ -3825,7 +3817,7 @@ export async function createApplicationServices({
         toolRuntimes: () => providerRuntimes.mcpToolRuntimes(),
       }),
     screenCapture: hasSeparateAgentDisplay(process.platform) ? null : screenCapturer,
-    hostMemory: hostMemory ?? computerMemory,
+    hostMemory: activeMemory,
     hostTurnLimits,
     hostedStorageGb: () => hostedStorageGb,
     agentCursorDrawn: computerUseCursorShows,
@@ -3833,7 +3825,8 @@ export async function createApplicationServices({
     computerUseInputRefused: () => agentsShareDisplay && cuaDriver.waylandInputRefused(),
     computerUseForegroundInput,
     computerUseMissingPermissions: () => cuaDriver.missingPermissions(),
-    computerUseProblem: () => cuaDriver.lastState.message,
+    computerUseProblem: () => cuaDriver.problemForAgent(),
+    computerUseNeedsRestart: () => cuaDriver.needsRestart(),
     requestTimeoutMs: 30_000,
     offProviders: providerUse.off(),
     providerAccounts,
@@ -3853,6 +3846,15 @@ export async function createApplicationServices({
               ),
             )
         : Effect.void,
+    codexWithoutToolHost: providerUse.codexWithoutToolHost(),
+    saveCodexWithoutToolHost: (identities) =>
+      providerUse
+        .setCodexWithoutToolHost(identities)
+        .pipe(
+          Effect.mapError(
+            (error) => new AgentLifecycleFailed({ operation: "saveCodexWithoutToolHost", cause: error.cause }),
+          ),
+        ),
     preferredProvider: setupState.preferredProvider ?? "codex",
     bundledExecutables: providerRuntimes.bundledExecutables(),
     prepareAgentWorkspace: (agent) =>
@@ -4430,7 +4432,7 @@ export async function createApplicationServices({
     sentNearStatus = next;
     service.notifyNearWalletChanged();
   });
-  vault.onChanged(() => void Effect.runPromise(agentApiKeys.syncVault().pipe(Effect.ignore)));
+  vault.onChanged(() => void Effect.runPromise(agentApiKeys.syncVault(store.agentIds()).pipe(Effect.ignore)));
   const mentionUnreached = (message: string) => (failure: { readonly cause: unknown }) =>
     Effect.sync(() => {
       logger.warn(message, { cause: String(failure.cause) });
@@ -5523,6 +5525,7 @@ export async function createApplicationServices({
       },
     },
     geminiLive,
+    layeredVoice: layeredVoiceHost(service),
     spokenReplies: {
       subscribe: (listener) => {
         service.on("spokenReply", listener);
@@ -5532,23 +5535,32 @@ export async function createApplicationServices({
     clientBrowser,
     clientComputer,
     voiceTranscription: {
-      transcribe: (audio) => {
+      transcribe: (audio, spokenLanguages) => {
         if (voiceServer.dictates()) return voiceServer.transcribe(audio, voice.getSettings().language);
         return voice.getModelStatus().pipe(
           Effect.flatMap((status) => {
-            if (status.phase === "ready" && (isLocalVoiceModelId(status.modelId) || isGroqVoiceModelId(status.modelId)))
-              return voice.transcribe(audio);
+            const languagesReady = voice.addSpokenLanguages(spokenLanguages);
             const local = isLocalVoiceModelId(status.modelId);
             const download =
               local && (status.phase === "missing" || (status.phase === "error" && voice.hasLocalRuntime()));
-            const preparing = download || (local && status.phase === "downloading");
+            const preparing = download || (local && (status.phase === "downloading" || status.phase === "ready"));
             const refusal = Effect.fail(
               new VoiceOperationError({
                 cause: new Error(sourceText(preparing ? "error.voice.host.preparing" : "error.voice.host.notSetUp")),
               }),
             );
+            if (status.phase === "ready" && (local || isGroqVoiceModelId(status.modelId)))
+              return languagesReady.pipe(
+                Effect.flatMap((ready) =>
+                  voice
+                    .transcribe(audio, undefined, undefined, undefined, spokenLanguages)
+                    .pipe(Effect.flatMap((heard) => (heard.text || ready ? Effect.succeed(heard) : refusal))),
+                ),
+              );
             return download
-              ? Effect.forkDetach(Effect.ignore(voice.prepareModel())).pipe(Effect.andThen(refusal))
+              ? Effect.forkDetach(Effect.ignore(voice.prepareModel()).pipe(Effect.andThen(languagesReady))).pipe(
+                  Effect.andThen(refusal),
+                )
               : refusal;
           }),
         );
@@ -6835,9 +6847,9 @@ export async function createApplicationServices({
         available: windowKind !== null && !hasSeparateAgentDisplay(process.platform),
         screen,
         watchTalkKey,
-        watchKeyDown,
         watchModifierChordState,
         isGlideActive: () => screenAsk?.glideRendererId !== undefined,
+        isPasteKeyHeld: desktop.isPasteKeyHeld,
         getMainWindow: windows.getMainWindow,
         createWindow: (bounds) => createWisperWindow(bounds, language.translate),
         loadWindow: loadWisperRenderer,

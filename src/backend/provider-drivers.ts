@@ -635,7 +635,7 @@ export interface ProviderClientContext {
   readonly mcpOAuth?: McpOAuthAuthority;
   readonly mcpOAuthProxySettings?: McpOAuthProxySettingsStore;
   readonly appVersion?: string;
-  servesModel?(modelId: string): boolean;
+  servesModel?(modelId: string, client: AgentClient): boolean;
   readonly agentRuntimeDirectory?: string;
   readonly providerStateDirectory?: string;
   readonly providerTempDirectory?: string;

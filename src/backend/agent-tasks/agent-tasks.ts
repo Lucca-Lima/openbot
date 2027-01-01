@@ -1091,6 +1091,21 @@ export class AgentTasks implements TaskLanes {
     this.changed(task.agentId);
   }
 
+  reopenForRetry(deliveryIds: readonly string[]): AgentThreadRecord | null {
+    for (const deliveryId of deliveryIds) {
+      const taskId = this.#mailbox.taskIdForDelivery(deliveryId);
+      const task = taskId === null ? null : this.#store.task(taskId);
+      if (!task || task.closedAt === null) continue;
+      this.reopen(task);
+      return task;
+    }
+    return null;
+  }
+
+  archiveAfterFailedRetry(task: AgentThreadRecord): void {
+    if (this.#store.task(task.taskId)?.closedAt === null && this.#finished(task)) this.close(task);
+  }
+
   turnEnd(taskId: string): Effect.Effect<void> {
     const ended = Deferred.makeUnsafe<void>();
     const waiters = this.#turnEndWaiters.get(taskId) ?? new Set<Deferred.Deferred<void>>();
@@ -2254,7 +2269,8 @@ export class AgentTasks implements TaskLanes {
     }));
     const sideProgress = task.closedAt === null ? this.#hooks.sideProgress?.(task.taskId) : undefined;
     const running = activeTurnId !== null || taskWork?.active === true || !!sideProgress;
-    const queued = queuedMessages.length > 0 || taskWork?.queuedTakeoverAnswer === true;
+    const queued =
+      queuedMessages.length > 0 || taskWork?.queuedTakeoverAnswer === true || taskWork?.queuedContinuation === true;
     const state = task.closedAt !== null ? "closed" : running ? "running" : queued ? "queued" : "idle";
     const hold = state === "queued" ? publicHold(this.#hooks.hold(task.agentId, task.taskId)) : null;
     const startedByAgentId = this.#mailbox.teammateStarter(task.agentId, task.taskId);

@@ -9,6 +9,7 @@ import {
   DEFAULT_AGENT_DEFAULTS,
 } from "@openbot/contracts/ipc";
 import { type DynamicRecord, isDynamicRecord } from "@openbot/contracts/runtime-values";
+import { sourceText } from "@openbot/i18n/source";
 import { Effect } from "effect";
 import { z } from "zod";
 import { advertisedJsonSchema } from "../src/backend/agent/advertised-json-schema";
@@ -822,6 +823,47 @@ const CASES: readonly CheckCase[] = [
 
       assert.ok(prompt.includes("Order Receipt"));
       assert.ok(prompt.includes("Total paid: 42 EUR"));
+    },
+  },
+  {
+    name: "finishCheckPrompt and the instructions have the exact restart steps only when a person must restart",
+    run: () => {
+      const input = {
+        request: ["Change your model."],
+        context: [],
+        steps: [],
+        plan: null,
+        answer: "Done.",
+        continuations: 0,
+      };
+      const instructions = (options: { computerUseNotReady: boolean; computerUseRestartSteps: string | null }) => {
+        const parts = developerInstructionParts(
+          BASE_AGENT,
+          "/shared",
+          [],
+          "/automation",
+          DEFAULT_AGENT_DEFAULTS,
+          options,
+        );
+        return [parts.instructions, ...parts.agentContext].join("\n");
+      };
+      const without = finishCheckPrompt(input).split("\n");
+      for (const key of ["status.computerUse.restartServer", "status.computerUse.restartApp"] as const) {
+        const steps = sourceText(key);
+        assert.ok(steps.includes(". In OpenBot on this Mac, "));
+        const added = finishCheckPrompt({ ...input, computerUseRestartSteps: steps })
+          .split("\n")
+          .filter((line) => !without.includes(line));
+        assert.equal(added.length, 3);
+        assert.ok(added[0]?.includes(steps));
+        assert.ok(added[1]?.includes("When no such part is open, ignore these steps"));
+        assert.ok(added[2]?.includes('starts with "In OpenBot on this Mac"'));
+        assert.ok(instructions({ computerUseNotReady: true, computerUseRestartSteps: steps }).includes(steps));
+        assert.ok(!instructions({ computerUseNotReady: false, computerUseRestartSteps: steps }).includes(steps));
+      }
+      assert.ok(
+        instructions({ computerUseNotReady: true, computerUseRestartSteps: null }).includes("it is not ready on this"),
+      );
     },
   },
   {

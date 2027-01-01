@@ -807,6 +807,9 @@ const MAC_PERMISSION_NAMES: Record<MacPermissionId, string> = {
 
 type ComputerUseArrival = "next-turn" | "after-background-work";
 
+export const COMPUTER_USE_RESTART_NEXT =
+  "When the request does not need a desktop app on this computer, go on with your work and do not mention this. Otherwise: only a person can do the steps in computerUseProblem. Give the person the reason and every step, with the names of the menu items, in your answer. Do not restart OpenBot or its server yourself. Do not control apps on this computer another way. You can use a computer that openbot.user_computer already shows as connected, but do not ask the person to connect one. Do the parts of the request that need no desktop app.";
+
 function computerUseNext(arrival: ComputerUseArrival): string {
   const [arrives, ask] =
     arrival === "after-background-work"
@@ -853,6 +856,7 @@ export interface OpenBotToolRouterHooks {
   enabledMcpServers(agentId?: string): McpServerConfig[];
   computerUseMissingPermissions(): readonly MacPermissionId[];
   computerUseProblem(): string | null;
+  computerUseNeedsRestart(): boolean;
   computerUseArrival(
     agentId: string,
     threadId: string,
@@ -3272,6 +3276,7 @@ export class OpenBotToolRouter {
     senderAgentId: string,
     executionThreadId: string,
     externalThreadId: string,
+    usesThisDesktop: boolean,
   ) {
     const agent = yield* toolStep(() => this.#requireAgent(agentId, senderAgentId));
     const computerUse = agentComputerUseEnabled(agent);
@@ -3352,6 +3357,9 @@ export class OpenBotToolRouter {
       ...(computerUseArrival ? { computerUseNext: computerUseNext(computerUseArrival) } : {}),
       ...(computerUseMissing.length > 0 ? { computerUseMissingPermissions: computerUseMissing } : {}),
       ...(computerUseProblem ? { computerUseProblem } : {}),
+      ...(computerUseProblem && agentId === senderAgentId && usesThisDesktop && this.#hooks.computerUseNeedsRestart()
+        ? { computerUseNext: COMPUTER_USE_RESTART_NEXT }
+        : {}),
       notifications: agent.notifications,
       ...this.#agentBrowserProfile(agent),
       ...(skills ? { skills, ...(skillsNotShown > 0 ? { skillsNotShown } : {}) } : { skillsError }),
@@ -4009,20 +4017,22 @@ export class OpenBotToolRouter {
 
     if (params.tool === "read_agent") {
       const args = readAgentToolSchema.parse(params.arguments ?? {});
+      const readAgentId = args.agentId === undefined || args.agentId === "self" ? senderAgentId : args.agentId;
       if (args.path !== undefined) {
         const reader = this.#store.get(senderAgentId);
         return yield* handleGetAgentFiles(
-          { agentId: args.agentId ?? senderAgentId, path: args.path },
+          { agentId: readAgentId, path: args.path },
           reader && this.#hooks.threadAgent(reader, params.threadId),
           this.#reachableAgents(senderAgentId, this.#memberRequesters(senderAgentId, params.turnId)),
           this.#hooks.agentFiles ?? null,
         );
       }
       const payload = yield* this.#readAgent(
-        args.agentId ?? senderAgentId,
+        readAgentId,
         senderAgentId,
         executionThreadId,
         params.threadId,
+        !client.onRunner && !this.#inMcpTask(params.threadId),
       );
       return { success: true, contentItems: [{ type: "inputText", text: readAgentText(payload) }] };
     }
