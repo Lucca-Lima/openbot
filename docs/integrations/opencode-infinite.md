@@ -90,7 +90,7 @@ when the opt-in flag is enabled, and stops only a child it owns after provider c
 - Desktop IPC endpoints validate renderer inputs. Joined-server requests use the `opencode-infinite-control` V10 capability and execute on the selected host.
 - Renderer server-capability checks now recognise `opencode-infinite-control`, allowing the settings surface to gate controls by the selected host's advertised capability.
 - The web provider-admin adapter now exposes typed Team API calls for Infinite status, rotate, IP check, clear burned accounts, mode selection, and auto-route control, scoped to the selected remote server.
-- The renderer settings panel reads and saves the persisted enable flag and absolute executable path through scoped IPC and additive Team API V10 routes. Changes take effect after the host restarts.
+- The renderer settings panel reads and saves the persisted enable flag and absolute executable path through scoped IPC and additive Team API routes. The startup settings routes use the separate `opencode-infinite-settings-v1` capability so older hosts that only advertise `opencode-infinite-control` continue to show the runtime controls without exposing unsupported settings actions. Changes take effect after the host restarts.
 - Do not claim that tests pass. No local test or typecheck run has been confirmed for this branch.
 
 ## License and distribution
