@@ -2,7 +2,7 @@
 
 ## Status
 
-This document records the current integration state. The proxy bridge is opt-in. OpenBot does not start or manage the sidecar yet.
+This document records the current integration state. The proxy bridge and sidecar lifecycle are opt-in through the backend environment variable `OPENBOT_OPENCODE_INFINITE_PROXY=1`.
 
 ## Scope of the first phase
 
@@ -45,7 +45,7 @@ Source contract: OpenCode Infinite `plugin/README.md`, `plugin/src/sidecar.ts`, 
 
 The OpenCode provider driver already creates ACP clients with an `extraEnv` callback. The current bridge is opt-in. Set `OPENBOT_OPENCODE_INFINITE_PROXY=1` in the OpenBot backend environment, then restart the backend. Only OpenCode ACP children receive HTTP(S)/ALL proxy values targeting `127.0.0.1:18120`; other providers and OpenCode profile-generation processes are untouched. Existing `NO_PROXY` entries are preserved and loopback is always bypassed. The ACP connection launcher already merges this callback into the child process environment, so changing the generic ACP launcher is not required.
 
-The sidecar lifecycle is not yet managed by OpenBot: this bridge requires the user to start OpenCode Infinite separately. OpenBot does not spawn, adopt, or stop the sidecar, and it does not expose route controls in the UI yet. A backend-owned singleton lifecycle manager is the next stage; it must verify the authenticated status and protocol marker before adoption and must never terminate an unknown process.
+When the opt-in variable is enabled, `AgentService.initialize` starts or adopts the sidecar before provider startup. `INFINITE_SIDECAR` must point to the executable if no healthy instance is already running. On shutdown, OpenBot stops provider clients first, then terminates only the child process it spawned; an adopted sidecar is left running. If startup cannot produce a healthy protocol-2 sidecar, initialization fails before providers start. Route controls are not exposed in the UI yet.
 
 ## Validation plan
 
@@ -71,7 +71,7 @@ the sidecar is started, stopped, or managed by OpenBot yet.
 - `src/backend/opencode-infinite-client.ts` resolves the state directory and token path, validates loopback control URLs, authenticates local API requests, checks protocol version 2, filters proxy variables, and exposes manual control methods.
 - `src/backend/provider-drivers.ts` injects the opt-in proxy environment into the OpenCode ACP child process only.
 - The client exposes status, options read/update, IP check, clear-burned, auto-route, mode selection, and new-IP operations.
-- No sidecar process manager exists yet. OpenBot does not discover, spawn, adopt, or stop the sidecar.
+- `src/backend/opencode-infinite-sidecar-manager.ts` adopts a healthy protocol-2 sidecar or starts the explicitly configured executable; it never kills unknown processes.\n- `AgentService` starts the manager before provider startup and stops an owned child after provider clients shut down, only when the opt-in variable is enabled.
 - No settings schema, IPC contract, or renderer controls exist yet.
 - Do not claim that tests pass. No local test or typecheck run has been confirmed for this branch.
 
@@ -91,6 +91,6 @@ The OpenBot repository uses PolyForm Noncommercial 1.0.0. The upstream OpenCode 
 - It shares concurrent start calls and waits up to 20 seconds for readiness.
 - Public lifecycle operations return Effect values and can be composed into the backend's managed runtime.
 
-This is groundwork only. The manager is not yet constructed by `AgentService`, is not tied to the managed Effect runtime, and is not exposed through IPC or settings. The default remains no sidecar startup. Automatic discovery of the OpenCode plugin's package directory is not implemented; the upstream plugin's own candidate paths are relative to its package root and must not be guessed from OpenBot's installation directory.
+The manager is constructed by `AgentService` only when `OPENBOT_OPENCODE_INFINITE_PROXY=1`. Startup is awaited before provider startup, and shutdown happens after provider clients stop. The default remains no sidecar startup. The manager is not exposed through IPC or settings. Automatic discovery of the OpenCode plugin's package directory is not implemented; the upstream plugin's own candidate paths are relative to its package root and must not be guessed from OpenBot's installation directory.
 
 Upstream reference: `plugin/src/sidecar.ts` resolves `INFINITE_SIDECAR`, then package-relative `sidecar/bin`, `sidecar/target/release`, and `sidecar/target/debug` paths. OpenBot currently supports only the explicit executable override until a reliable plugin-root discovery strategy is implemented.
