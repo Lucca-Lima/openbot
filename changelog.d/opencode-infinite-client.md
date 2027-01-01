@@ -21,3 +21,6 @@ The host-side Team API settings parser rejects relative sidecar executable paths
 
 
 Enabling the integration no longer requires an explicit executable path when the sidecar can be discovered from the standard or versioned install root, `INFINITE_INSTALL_DIR`, or `PATH`. A relative `INFINITE_SIDECAR` override is rejected when it would be used. This change has not been run through the E2E suite or a real sidecar.
+
+
+The settings save operation now permits automatic executable discovery. It rejects a relative `INFINITE_SIDECAR` only when that override would be used, rather than requiring an explicit executable path for all installations. Runtime validation remains outstanding.
