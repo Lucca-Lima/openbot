@@ -13,7 +13,12 @@ import type {
   ServerSummary,
   UpdateCustomProviderInput,
 } from "@openbot/contracts/ipc";
-import { decodeRegistryEntries, decodeRegistryInstallResult, decodeRegistryOperations, decodeOpenCodeInfiniteSettings } from "@openbot/contracts/ipc";
+import {
+  decodeOpenCodeInfiniteSettings,
+  decodeRegistryEntries,
+  decodeRegistryInstallResult,
+  decodeRegistryOperations,
+} from "@openbot/contracts/ipc";
 import { ACP_REGISTRY_ROUTES } from "@openbot/contracts/team-protocol/acp-registry-v1";
 import { AGENT_CYBER_ACCESS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-cyber-access-v1";
 import { CLAUDE_API_KEY_CAPABILITY } from "@openbot/contracts/team-protocol/claude-api-key-v1";
