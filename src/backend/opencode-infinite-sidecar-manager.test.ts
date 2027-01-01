@@ -200,6 +200,93 @@ describe("OpenCodeInfiniteSidecarManager", () => {
     expect(kill).not.toHaveBeenCalled();
   });
 
+
+  it("fails cleanly when the spawned sidecar exits before becoming healthy", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "openbot-infinite-exit-"));
+    const executable = join(directory, "infinite-sidecar");
+    await writeFile(executable, "#!/bin/sh\\nexit 0\\n");
+    await chmod(executable, 0o755);
+    const child = new EventEmitter() as unknown as ChildProcess;
+    child.kill = vi.fn(() => true);
+    let healthChecks = 0;
+    const client = {
+      isHealthy: async () => {
+        healthChecks += 1;
+        if (healthChecks === 1) return false;
+        child.emit("exit", 0, null);
+        return false;
+      },
+    } as unknown as OpenCodeInfiniteClient;
+    const spawnProcess = vi.fn(() => child);
+    const manager = new OpenCodeInfiniteSidecarManager({
+      client,
+      binaryPath: executable,
+      spawnProcess: spawnProcess as unknown as typeof import("node:child_process").spawn,
+    });
+
+    try {
+      await expect(Effect.runPromise(manager.start())).rejects.toThrow(
+        "exited before its control API became healthy",
+      );
+      expect(spawnProcess).toHaveBeenCalledOnce();
+      expect(Effect.runSync(manager.state())).toEqual({ kind: "stopped" });
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("does not report the sidecar as owned if it exits while status is being read", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "openbot-infinite-status-"));
+    const executable = join(directory, "infinite-sidecar");
+    await writeFile(executable, "#!/bin/sh\\nexit 0\\n");
+    await chmod(executable, 0o755);
+    const child = new EventEmitter() as unknown as ChildProcess;
+    child.kill = vi.fn(() => true);
+    const statusRead = deferred<void>();
+    const status = deferred<{
+      ok: boolean;
+      mode: string;
+      active: string;
+      ip: string;
+      rotating: boolean;
+      recovering: boolean;
+      gate: string;
+      controlProtocol: number;
+    }>();
+    let healthChecks = 0;
+    const client = {
+      isHealthy: async () => ++healthChecks > 1,
+      getStatus: () => {
+        statusRead.resolve();
+        return status.promise;
+      },
+    } as unknown as OpenCodeInfiniteClient;
+    const manager = new OpenCodeInfiniteSidecarManager({
+      client,
+      binaryPath: executable,
+      spawnProcess: (() => child) as unknown as typeof import("node:child_process").spawn,
+    });
+
+    try {
+      const starting = Effect.runPromise(manager.start());
+      await statusRead.promise;
+      child.emit("exit", 0, null);
+      status.resolve({
+        ok: true,
+        mode: "AUTO",
+        active: "WARP",
+        ip: "203.0.113.10",
+        rotating: false,
+        recovering: false,
+        gate: "http://127.0.0.1:18120",
+        controlProtocol: 2,
+      });
+      await expect(starting).rejects.toThrow("exited while its status was being read");
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it("rejects a directory supplied as the sidecar executable", async () => {
     const client = {
       isHealthy: async () => false,
