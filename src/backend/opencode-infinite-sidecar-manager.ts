@@ -160,12 +160,12 @@ export class OpenCodeInfiniteSidecarManager {
   async #installedPluginBinaryCandidates(executableName: string): Promise<string[]> {
     const windows = process.platform === "win32";
     const dataDirectory = windows
-      ? process.env.LOCALAPPDATA ?? process.env.USERPROFILE
-      : process.env.XDG_DATA_HOME ?? (process.env.HOME ? join(process.env.HOME, ".local", "share") : undefined);
+      ? process.env.LOCALAPPDATA?.trim() || process.env.USERPROFILE?.trim()
+      : process.env.XDG_DATA_HOME?.trim() ||
+        (process.env.HOME?.trim() ? join(process.env.HOME.trim(), ".local", "share") : undefined);
+    const installRoot = process.env.INFINITE_INSTALL_DIR?.trim();
     const installDirectories = [
-      ...(process.env.INFINITE_INSTALL_DIR && isAbsolute(process.env.INFINITE_INSTALL_DIR)
-        ? [process.env.INFINITE_INSTALL_DIR]
-        : []),
+      ...(installRoot && isAbsolute(installRoot) ? [installRoot] : []),
       ...(dataDirectory && isAbsolute(dataDirectory)
         ? [
             windows
