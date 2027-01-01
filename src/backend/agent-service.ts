@@ -11519,11 +11519,15 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         (client) => client.stop().pipe(Effect.catch(() => Effect.void)),
         { concurrency: "unbounded", discard: true },
       );
-      yield* (this.#infiniteSidecar?.stop() ?? Effect.void);
-      this.#infiniteSidecar = null;
-      if (this.#previousInfiniteProxySetting === undefined) delete process.env.OPENBOT_OPENCODE_INFINITE_PROXY;
-      else process.env.OPENBOT_OPENCODE_INFINITE_PROXY = this.#previousInfiniteProxySetting;
-      this.#previousInfiniteProxySetting = undefined;
+      yield* Effect.ensuring(
+        this.#infiniteSidecar?.stop() ?? Effect.void,
+        Effect.sync(() => {
+          this.#infiniteSidecar = null;
+          if (this.#previousInfiniteProxySetting === undefined) delete process.env.OPENBOT_OPENCODE_INFINITE_PROXY;
+          else process.env.OPENBOT_OPENCODE_INFINITE_PROXY = this.#previousInfiniteProxySetting;
+          this.#previousInfiniteProxySetting = undefined;
+        }),
+      );
     }
   }).bind(this);
 
