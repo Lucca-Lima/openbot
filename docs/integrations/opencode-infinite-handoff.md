@@ -132,3 +132,6 @@ Read the root `AGENTS.md`, `src/backend/AGENTS.md`, and the two OpenCode Infinit
 - Commit `82d1286` removes the unnecessary requirement for `sidecarPath` or `INFINITE_SIDECAR` when enabling the integration. The manager can now use its existing install-root and PATH discovery.
 - If `INFINITE_SIDECAR` is set and no explicit `sidecarPath` is saved, the service rejects a relative value before writing settings. If discovery finds no executable, host startup still fails with the manager's actionable error.
 - This fixes a mismatch between the settings save path and the documented discovery order. No runtime test has been run.
+
+
+- Commit `82d1286` also allows enablement without an explicit binary path when standard install discovery or `PATH` can find the sidecar. A configured relative `INFINITE_SIDECAR` is rejected if it would be used. This path has not been runtime-tested.
