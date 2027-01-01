@@ -54,7 +54,7 @@ Continue the OpenCode Infinite integration in this fork. Keep the integration li
 ## Safety rules
 
 - Do not change the default provider network path.
-- Do not inject proxy variables into non-OpenCode providers. OpenCode profile generation uses the same OpenCode-only proxy bridge.
+- Do not inject proxy variables into non-OpenCode providers or OpenCode profile-generation processes.
 - Preserve inherited `NO_PROXY` values and bypass loopback.
 - Never expose the control token to renderer code, logs, diagnostics, or IPC payloads.
 - Never copy the full `/env` response into an ACP process.
@@ -89,3 +89,5 @@ Read the root `AGENTS.md`, `src/backend/AGENTS.md`, and the two OpenCode Infinit
 - This is a source-level change only. No tests, typecheck, lint, or real-sidecar run has been performed. The manager's existing unit tests may need consolidation into an approved E2E path; root `AGENTS.md` prefers E2E coverage and restricts standalone Vitest files.
 
 - Commit `924f61c` moves inherited proxy-environment restoration into an Effect finalizer. A sidecar-stop failure no longer skips restoration.
+
+- Commit `0522981` removes the proxy bridge from OpenCode profile-generation ACP processes. Only normal OpenCode ACP sessions receive the Infinite proxy variables.
