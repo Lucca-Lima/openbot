@@ -495,4 +495,17 @@ export const messages = {
   "provider.settings.disconnectLocalOnly":
     "O OpenBot desconecta o {provider} neste computador. A CLI do {provider} no seu terminal mantém o próprio login.",
   "provider.settings.updateAll": "Atualizar tudo",
+  "provider.infinite.title": "OpenCode Infinite",
+  "provider.infinite.summary": "Modo: {mode} · Rota: {active} · IP: {ip}",
+  "provider.infinite.loading": "A carregar o estado do Infinite…",
+  "provider.infinite.failed": "Não foi possível carregar o estado do Infinite.",
+  "provider.infinite.actionFailed": "A operação do Infinite falhou.",
+  "provider.infinite.unknown": "Desconhecido",
+  "provider.infinite.rotate": "Pedir novo IP",
+  "provider.infinite.checkIp": "Verificar IP actual",
+  "provider.infinite.clearBurned": "Limpar contas bloqueadas",
+  "provider.infinite.mode": "Modo de encaminhamento",
+  "provider.infinite.autoRouteOn": "Activar encaminhamento automático",
+  "provider.infinite.autoRouteOff": "Desactivar encaminhamento automático",
+  "provider.infinite.unavailable": "O Infinite não está disponível neste servidor.",
 } as const satisfies PartialTranslation<typeof source>;
