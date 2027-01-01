@@ -183,9 +183,7 @@ export class OpenCodeInfiniteSidecarManager {
       }
       versions.sort((left, right) => right.modifiedAt - left.modifiedAt);
       pluginDirectories.push(...versions.map((version) => join(version.directory, "plugin")));
-    } catch {
-      void 0;
-    }
+    } catch {}
     pluginDirectories.push(join(installDirectory, "plugin"));
     return this.#pluginSidecarCandidates(pluginDirectories, executableName);
     }
