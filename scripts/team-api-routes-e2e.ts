@@ -5626,6 +5626,12 @@ try {
               codexOnKey = true;
               return NO_STATUS;
             }),
+          openCodeInfiniteSettings: () => ({ enabled: false, sidecarPath: null }),
+          openCodeInfiniteSaveSettings: (settings) =>
+            Effect.sync(() => {
+              record("openCodeInfiniteSaveSettings", settings);
+              return settings;
+            }),
           openCodeInfiniteSnapshot: () =>
             Effect.succeed({
               state: {
@@ -18213,7 +18219,28 @@ try {
       [summary(newest), summary(older)],
     );
     const v10 = { token: adaToken, protocol: TEAM_PROTOCOL_V10, capabilities: [OPENCODE_INFINITE_CAPABILITY] };
+    const startupSettings = await call("POST", OPENCODE_INFINITE_ROUTES.settings, { ...v10, json: {} });
+    const savedStartupSettings = await call("POST", OPENCODE_INFINITE_ROUTES.saveSettings, {
+      ...v10,
+      json: { enabled: true, sidecarPath: "C:\\\\OpenCode\\\\infinite-sidecar.exe" },
+    });
+    const memberSettings = await call("POST", OPENCODE_INFINITE_ROUTES.settings, {
+      ...v10,
+      token: bobToken,
+      json: {},
+    });
     const status = await call("POST", OPENCODE_INFINITE_ROUTES.status, { ...v10, json: {} });
+    check(
+      "an admin reads and saves persisted Infinite startup settings, while members cannot read them",
+      startupSettings.status === 200 &&
+        field(startupSettings.body, "enabled") === false &&
+        field(startupSettings.body, "sidecarPath") === null &&
+        savedStartupSettings.status === 200 &&
+        field(savedStartupSettings.body, "enabled") === true &&
+        memberSettings.status === 403 &&
+        isDeepStrictEqual(callsOf("openCodeInfiniteSaveSettings"), [[{ enabled: true, sidecarPath: "C:\\\\OpenCode\\\\infinite-sidecar.exe" }]]),
+      [summary(startupSettings), summary(savedStartupSettings), summary(memberSettings)],
+    );
     check(
       "an admin reads only the public Infinite status fields from the host",
       status.status === 200 &&
