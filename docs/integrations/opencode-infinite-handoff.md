@@ -96,7 +96,7 @@ Read the root `AGENTS.md`, `src/backend/AGENTS.md`, and the two OpenCode Infinit
 ### Latest progress: executable lookup
 - Commit `2a2d1e0` adds cross-platform PATH lookup after the persisted absolute path and `INFINITE_SIDECAR` overrides.
 - Windows lookup uses `infinite-sidecar.exe`; macOS/Linux lookup uses `infinite-sidecar`. Candidates must be regular files, and Unix candidates must be executable.
-- Automatic OpenCode plugin package-root discovery remains unimplemented. No plugin cache or application installation paths are guessed.
+- Discovery of custom or versioned OpenCode plugin package roots remains unimplemented. The default install location is based on the upstream installer scripts; no plugin cache or OpenBot application installation paths are guessed.
 - No test, typecheck, lint, or real-sidecar run has been performed for this change.
 
 
