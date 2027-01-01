@@ -98,7 +98,7 @@ import type { EmailHost } from "../email/email-port";
 import { type ServerStorageOptions, ServerStoragePanel } from "../files/ServerStoragePanel";
 import { createRetentionDraft } from "../files/server-retention";
 import { hostedPlanStorageGb } from "../files/storage-usage";
-import { type HostProviderSettings, HostProviderSettingsPanel } from "../settings/ProviderSettingsSection";
+import { type HostProviderSettings, type OpenCodeInfiniteSettingsApi, HostProviderSettingsPanel } from "../settings/ProviderSettingsSection";
 import type { HostClaudeUserSetupOptions, ProviderClaudeUserSetupSource } from "../settings/provider-claude-user-setup";
 import type {
   HostContextCompactionSizesOptions,
@@ -469,6 +469,24 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
     const perProvider = serverCanAdminister(props.server, "context-compaction-sizes-v1");
     if (!perProvider && !serverCanAdminister(props.server, "claude-compact-window-v1")) return undefined;
     return { ...options, serverId: props.server.id, perProvider };
+  }
+  function openCodeInfiniteSource(): OpenCodeInfiniteSettingsApi | undefined {
+    if (
+      !props.providers ||
+      !actionsAvailable() ||
+      !serverCanAdminister(props.server, "opencode-infinite-control")
+    )
+      return undefined;
+    const api = window.openbot.providerAdmin;
+    const serverId = props.server.id;
+    return {
+      status: () => api.openCodeInfiniteStatus(serverId),
+      rotate: () => api.openCodeInfiniteRotate(serverId),
+      checkIp: () => api.openCodeInfiniteCheckIp(serverId),
+      clearBurned: () => api.openCodeInfiniteClearBurned(serverId),
+      setMode: (mode) => api.openCodeInfiniteSetMode(mode, serverId),
+      setAutoRoute: (enabled) => api.openCodeInfiniteSetAutoRoute(enabled, serverId),
+    };
   }
   function providerEnvironmentSource(): ProviderEnvironmentSource | undefined {
     const options = hostOptions(props.providerEnvironment, "provider-environment-v1");
@@ -1195,6 +1213,7 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
               {(providers) => (
                 <HostProviderSettingsPanel
                   {...providers()}
+                  openCodeInfinite={openCodeInfiniteSource()}
                   hostName={hostName()}
                   selectMount={modalElement()}
                   onDetailChange={setProviderDetail}
