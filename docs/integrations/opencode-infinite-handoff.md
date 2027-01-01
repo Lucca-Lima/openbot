@@ -105,7 +105,7 @@ Read the root `AGENTS.md`, `src/backend/AGENTS.md`, and the two OpenCode Infinit
 - Windows: `%LOCALAPPDATA%\\Programs\\opencode-infinite-plugin\\plugin\\sidecar\\...`, with `USERPROFILE` as the base fallback used by the installer.
 - Unix: `${XDG_DATA_HOME:-~/.local/share}/opencode-infinite-plugin/plugin/sidecar/...`.
 - Within the plugin sidecar directory, lookup checks `bin`, `target/release`, then `target/debug`. It requires an absolute data directory and validates the executable file and Unix execute permission.
-- Custom install paths and versioned plugin roots are not guessed or scanned. Configure `sidecarPath` or `INFINITE_SIDECAR` for those layouts.
+- Versioned update folders under the standard install root are searched newest first. Custom install roots can use the Unix `INFINITE_INSTALL_DIR` override; custom plugin paths still need `sidecarPath` or `INFINITE_SIDECAR`.
 - No tests, typecheck, lint, or real-sidecar validation have been run.
 
 
@@ -116,3 +116,4 @@ Read the root `AGENTS.md`, `src/backend/AGENTS.md`, and the two OpenCode Infinit
 - No tests, typecheck, lint, or real-sidecar validation have been run.
 
 - Commit `0708e18` adds support for the upstream Unix updater's `INFINITE_INSTALL_DIR` install-root override. An absolute override is checked before the platform default; relative values are ignored.
+- Commit `c977b3e` trims install-path environment values and uses the home-directory fallback when the platform data variable is empty.
