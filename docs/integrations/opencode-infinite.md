@@ -76,6 +76,7 @@ when the opt-in flag is enabled, and stops only a child it owns after provider c
 - `src/backend/opencode-infinite-sidecar-manager.ts` adopts a healthy protocol-2 sidecar or starts the explicitly configured executable; it never kills unknown processes.
 - `AgentService` starts the manager before provider startup and stops an owned child after provider clients shut down, only when the opt-in variable is enabled.
 - Desktop IPC endpoints validate renderer inputs. Joined-server requests use the `opencode-infinite-control` V10 capability and execute on the selected host.
+- Renderer server-capability checks now recognise `opencode-infinite-control`, allowing the settings surface to gate controls by the selected host's advertised capability.
 - No persisted setting or renderer controls exist yet.
 - Do not claim that tests pass. No local test or typecheck run has been confirmed for this branch.
 
