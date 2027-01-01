@@ -1170,6 +1170,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #clearPictureBackground: AgentServiceOptions["clearPictureBackground"];
   readonly #providers: ProviderRuntime;
   #infiniteSidecar: OpenCodeInfiniteSidecarManager | null = null;
+  #previousInfiniteProxySetting: string | undefined;
   readonly #startingPausedBackups = new Set<AgentProvider>();
   readonly #pausedBackupRequests = new Map<string, ReadonlySet<string>>();
   readonly #providerUseChanges = Semaphore.makeUnsafe(1);
@@ -10463,6 +10464,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     Effect.runFork(this.#watchRunnerRuns().pipe(Effect.forkIn(this.#scope)));
     const infiniteSettings = readOpenCodeInfiniteSettings(this.#store.database.userDataPath);
     if (infiniteSettings.enabled) {
+      this.#previousInfiniteProxySetting = process.env.OPENBOT_OPENCODE_INFINITE_PROXY;
+      process.env.OPENBOT_OPENCODE_INFINITE_PROXY = "1";
       const sidecar = new OpenCodeInfiniteSidecarManager({ binaryPath: infiniteSettings.sidecarPath });
       this.#infiniteSidecar = sidecar;
       yield* sidecar.start().pipe(
@@ -11457,6 +11460,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     });
     yield* (this.#infiniteSidecar?.stop() ?? Effect.void);
     this.#infiniteSidecar = null;
+    if (this.#previousInfiniteProxySetting === undefined) delete process.env.OPENBOT_OPENCODE_INFINITE_PROXY;
+    else process.env.OPENBOT_OPENCODE_INFINITE_PROXY = this.#previousInfiniteProxySetting;
+    this.#previousInfiniteProxySetting = undefined;
     this.#tasks.dispose();
     yield* this.#warmGenerations.dispose();
     yield* this.#openCodeHost.close();
