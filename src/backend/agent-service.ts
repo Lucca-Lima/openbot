@@ -11444,65 +11444,65 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (this.#initialized) this.saveUnfinishedWork();
     try {
       this.#stopping = true;
-    this.#runners?.detach();
-    yield* this.stopMeet();
-    yield* this.#memoryReview.dispose();
-    const channelStop = yield* Effect.forkChild(this.channels.stop().pipe(toLifecycleFailed("stop channels")), {
-      startImmediately: true,
-    });
-    this.#initialized = false;
-    yield* this.#liveVoice.dispose();
-    this.#geminiLive.dispose();
-    this.#layeredVoice.dispose();
-    this.#routineTimer.dispose();
-    yield* this.#memoryHold.dispose();
-    this.#hostedSites.dispose();
-    this.#compaction.dispose();
-    this.#deltas.dispose();
-    this.#conversation.dispose();
-    this.#threads.dispose();
-    this.#codexIdleSessions.dispose();
-    this.#memories.clearPending();
-    this.#tables?.dispose();
-    this.#attention.clearPrompts();
-    this.#attention.clearBrowserTakeovers();
-    this.#attention.clearApprovals();
-    yield* this.#openCodeHost.toolLists.stop();
-    const clients = [...(yield* this.#providers.dispose()), ...this.#profileClients.release()];
-    for (const client of clients) client.markTurnsStoppedForShutdown?.();
-    for (const [agentId, snapshot] of this.#conversation.activeSnapshots()) {
-      if (!snapshot.activeTurnId) continue;
-      const agent = this.#store.get(agentId);
-      const session =
-        agent && snapshot.threadId ? this.#runningSession(agent, snapshot.threadId, snapshot.activeTurnId) : undefined;
-      if (session) this.#images.interrupt(agentId, session, snapshot.activeTurnId);
-    }
-    this.#silentTurns.dispose();
-    yield* this.#delegatedSubagents.dispose();
-    yield* this.#turn.dispose();
-    yield* this.#usageLimits.dispose();
-    this.#drain.dispose();
-    this.#queue.dispose();
-    this.#planContinuation.dispose();
-    this.#browser.clearControls();
-    yield* Effect.forEach(clients, (client) => client.stop().pipe(Effect.catch(() => Effect.void)), {
-      concurrency: "unbounded",
-      discard: true,
-    });
-    this.#tasks.dispose();
-    yield* this.#warmGenerations.dispose();
-    yield* this.#openCodeHost.close();
-    yield* Fiber.join(channelStop);
-    yield* this.#mcp.close();
-    yield* settleLifecycleTasks(this.#drain.pendingTasks());
-    yield* settleLifecycleTasks(this.#images.pendingOperations());
-    yield* this.#images.dispose();
-    yield* settleLifecycleTasks(this.#attachments.pendingCommands());
-    this.#attachments.dispose();
-    yield* this.#browserUploads.dispose().pipe(toLifecycleFailed("stop browser uploads"));
-    yield* Scope.close(this.#scope, Exit.void);
-    this.#scope = Scope.makeUnsafe();
-    this.#providers.markStopped();
+      this.#runners?.detach();
+      yield* this.stopMeet();
+      yield* this.#memoryReview.dispose();
+      const channelStop = yield* Effect.forkChild(this.channels.stop().pipe(toLifecycleFailed("stop channels")), {
+        startImmediately: true,
+      });
+      this.#initialized = false;
+      yield* this.#liveVoice.dispose();
+      this.#geminiLive.dispose();
+      this.#layeredVoice.dispose();
+      this.#routineTimer.dispose();
+      yield* this.#memoryHold.dispose();
+      this.#hostedSites.dispose();
+      this.#compaction.dispose();
+      this.#deltas.dispose();
+      this.#conversation.dispose();
+      this.#threads.dispose();
+      this.#codexIdleSessions.dispose();
+      this.#memories.clearPending();
+      this.#tables?.dispose();
+      this.#attention.clearPrompts();
+      this.#attention.clearBrowserTakeovers();
+      this.#attention.clearApprovals();
+      yield* this.#openCodeHost.toolLists.stop();
+      const clients = [...(yield* this.#providers.dispose()), ...this.#profileClients.release()];
+      for (const client of clients) client.markTurnsStoppedForShutdown?.();
+      for (const [agentId, snapshot] of this.#conversation.activeSnapshots()) {
+        if (!snapshot.activeTurnId) continue;
+        const agent = this.#store.get(agentId);
+        const session =
+          agent && snapshot.threadId ? this.#runningSession(agent, snapshot.threadId, snapshot.activeTurnId) : undefined;
+        if (session) this.#images.interrupt(agentId, session, snapshot.activeTurnId);
+      }
+      this.#silentTurns.dispose();
+      yield* this.#delegatedSubagents.dispose();
+      yield* this.#turn.dispose();
+      yield* this.#usageLimits.dispose();
+      this.#drain.dispose();
+      this.#queue.dispose();
+      this.#planContinuation.dispose();
+      this.#browser.clearControls();
+      yield* Effect.forEach(clients, (client) => client.stop().pipe(Effect.catch(() => Effect.void)), {
+        concurrency: "unbounded",
+        discard: true,
+      });
+      this.#tasks.dispose();
+      yield* this.#warmGenerations.dispose();
+      yield* this.#openCodeHost.close();
+      yield* Fiber.join(channelStop);
+      yield* this.#mcp.close();
+      yield* settleLifecycleTasks(this.#drain.pendingTasks());
+      yield* settleLifecycleTasks(this.#images.pendingOperations());
+      yield* this.#images.dispose();
+      yield* settleLifecycleTasks(this.#attachments.pendingCommands());
+      this.#attachments.dispose();
+      yield* this.#browserUploads.dispose().pipe(toLifecycleFailed("stop browser uploads"));
+      yield* Scope.close(this.#scope, Exit.void);
+      this.#scope = Scope.makeUnsafe();
+      this.#providers.markStopped();
     } finally {
       // Always release the sidecar and restore the inherited opt-in, even if
       // another shutdown step fails before normal provider cleanup completes.
