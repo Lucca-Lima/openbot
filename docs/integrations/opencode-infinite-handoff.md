@@ -35,7 +35,7 @@ Continue the OpenCode Infinite integration in this fork. Keep the integration li
 
 ## Not implemented
 
-- Automatic discovery of the OpenCode plugin package root. The manager currently accepts the explicit `INFINITE_SIDECAR` executable override and can adopt a healthy local instance.
+- Automatic discovery of the OpenCode plugin package root. The manager supports persisted `sidecarPath`, `INFINITE_SIDECAR`, and a platform-specific executable lookup on `PATH`, and can adopt a healthy local instance.
 - Persisted startup setting file and host-scoped settings UI editor for enable/path are implemented. Saving requires a host restart.
 - End-to-end verification with a real Infinite sidecar.
 - Confirmed local tests, typecheck, or lint results. Team API E2E coverage has been added but not run.
@@ -44,7 +44,7 @@ Continue the OpenCode Infinite integration in this fork. Keep the integration li
 
 1. Review the upstream GPL-3.0-only terms against this repository's PolyForm Noncommercial 1.0.0 license. Do not copy upstream source or bundle its binary before a maintainer approves the distribution model.
 2. `AgentService` reads `openbot-opencode-infinite-v1.json` from the database user-data directory. It starts or adopts the sidecar before provider startup when `settings.enabled` is true, and stops only an owned child after provider clients stop, escalating from `SIGTERM` to `SIGKILL` after a 1.5-second grace period if needed. Keep this order when changing shutdown.
-3. Implement reliable OpenCode plugin-root discovery for each OS. Do not guess paths from OpenBot's installation directory; keep `INFINITE_SIDECAR` as the explicit override.
+3. If plugin-root discovery is pursued, derive it from a verified OpenCode plugin installation source for each OS. Do not guess paths from OpenBot's installation directory; keep `sidecarPath`, `INFINITE_SIDECAR`, and PATH lookup as supported fallbacks.
 4. Decide whether an enabled-but-missing sidecar should fail backend initialization or degrade by disabling the proxy bridge. Current behaviour is fail-fast before providers start; the default remains disabled.
 5. Validate the settings UI, Team API settings routes, and restart behaviour. The UI uses the selected host's scoped IPC/Team API path.
 6. The V10 Team API runtime controls and the separate `opencode-infinite-settings-v1` capability/routes are implemented with scoped desktop IPC. Older hosts that only advertise `opencode-infinite-control` keep runtime controls and do not expose the new settings editor. Keep remote calls on the selected server host; never fall back to the local sidecar. The status response excludes raw options, gate URL, and control token.
@@ -91,3 +91,10 @@ Read the root `AGENTS.md`, `src/backend/AGENTS.md`, and the two OpenCode Infinit
 - Commit `924f61c` moves inherited proxy-environment restoration into an Effect finalizer. A sidecar-stop failure no longer skips restoration.
 
 - Commit `0522981` removes the proxy bridge from OpenCode profile-generation ACP processes. Only normal OpenCode ACP sessions receive the Infinite proxy variables.
+
+
+### Latest progress: executable lookup
+- Commit `2a2d1e0` adds cross-platform PATH lookup after the persisted absolute path and `INFINITE_SIDECAR` overrides.
+- Windows lookup uses `infinite-sidecar.exe`; macOS/Linux lookup uses `infinite-sidecar`. Candidates must be regular files, and Unix candidates must be executable.
+- Automatic OpenCode plugin package-root discovery remains unimplemented. No plugin cache or application installation paths are guessed.
+- No test, typecheck, lint, or real-sidecar run has been performed for this change.
