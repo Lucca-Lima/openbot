@@ -206,6 +206,10 @@ describe("OpenCodeInfiniteSidecarManager", () => {
 
   it("force-kills an owned sidecar that ignores graceful shutdown", async () => {
     vi.useFakeTimers();
+    const directory = await mkdtemp(join(tmpdir(), "openbot-infinite-force-stop-"));
+    const executable = join(directory, "infinite-sidecar");
+    await writeFile(executable, "#!/bin/sh\nexit 0\n");
+    await chmod(executable, 0o755);
     const child = new EventEmitter() as unknown as ChildProcess;
     Object.defineProperties(child, {
       exitCode: { value: null, writable: true },
@@ -221,7 +225,7 @@ describe("OpenCodeInfiniteSidecarManager", () => {
     const spawned = deferred<void>();
     const manager = new OpenCodeInfiniteSidecarManager({
       client,
-      binaryPath: "/unused",
+      binaryPath: executable,
       spawnProcess: vi.fn(() => {
         spawned.resolve();
         return child;
@@ -240,6 +244,7 @@ describe("OpenCodeInfiniteSidecarManager", () => {
       expect(kill).toHaveBeenNthCalledWith(2, "SIGKILL");
     } finally {
       vi.useRealTimers();
+      await rm(directory, { recursive: true, force: true });
     }
   });
 
