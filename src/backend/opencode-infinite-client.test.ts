@@ -1,5 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  OpenCodeInfiniteClient,
   filterOpenCodeInfiniteProxyEnvironment,
   openCodeInfiniteProxyEnvironment,
   openCodeInfiniteStateDirectory,
@@ -114,5 +118,58 @@ describe("openCodeInfiniteProxyEnvironment", () => {
       NO_PROXY: "internal.example,localhost,127.0.0.1,::1",
       no_proxy: "internal.example,localhost,127.0.0.1,::1",
     });
+  });
+});
+
+describe("OpenCodeInfiniteClient", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("rejects non-loopback or non-HTTP control endpoints", () => {
+    expect(() => new OpenCodeInfiniteClient({ controlUrl: "https://127.0.0.1:18130" })).toThrow(
+      /loopback/u,
+    );
+    expect(() => new OpenCodeInfiniteClient({ controlUrl: "http://example.com:18130" })).toThrow(
+      /loopback/u,
+    );
+  });
+
+  it("authenticates control requests with the local token", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "openbot-infinite-"));
+    const token = "a".repeat(64);
+    await writeFile(join(directory, "control.token"), token, "utf8");
+    const fetchMock = vi.fn(async (_input: URL | RequestInfo, init?: RequestInit) => {
+      expect(new Headers(init?.headers).get("authorization")).toBe(`Bearer ${token}`);
+      return new Response(JSON.stringify({ ok: true, controlProtocol: 2 }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const client = new OpenCodeInfiniteClient({
+        tokenPath: join(directory, "control.token"),
+      });
+      await expect(client.isHealthy()).resolves.toBe(true);
+      expect(fetchMock).toHaveBeenCalledOnce();
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects a healthy HTTP response using an unsupported control protocol", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "openbot-infinite-"));
+    await writeFile(join(directory, "control.token"), "b".repeat(64), "utf8");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ ok: true, controlProtocol: 1 }), { status: 200 })),
+    );
+    try {
+      const client = new OpenCodeInfiniteClient({ tokenPath: join(directory, "control.token") });
+      await expect(client.isHealthy()).resolves.toBe(false);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
   });
 });
