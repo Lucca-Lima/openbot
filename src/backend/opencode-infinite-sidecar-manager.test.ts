@@ -144,7 +144,7 @@ describe("OpenCodeInfiniteSidecarManager", () => {
     const executable = join(directory, "infinite-sidecar");
     await writeFile(executable, "#!/bin/sh\\nexit 0\\n");
     await chmod(executable, 0o755);
-    const child = new EventEmitter() as ChildProcess;
+    const child = new EventEmitter() as unknown as ChildProcess;
     const kill = vi.fn(() => true);
     child.kill = kill;
     const spawnProcess = vi.fn(() => child);
@@ -163,7 +163,7 @@ describe("OpenCodeInfiniteSidecarManager", () => {
       isHealthy: async () => ++healthChecks > 1,
       getStatus: async () => status,
     } as unknown as OpenCodeInfiniteClient;
-    const manager = new OpenCodeInfiniteSidecarManager({ client, binaryPath: executable, spawnProcess });
+    const manager = new OpenCodeInfiniteSidecarManager({ client, binaryPath: executable, spawnProcess: spawnProcess as unknown as typeof import("node:child_process").spawn });
 
     try {
       await expect(Effect.runPromise(manager.start())).resolves.toEqual({ kind: "owned", status });
@@ -192,7 +192,7 @@ describe("OpenCodeInfiniteSidecarManager", () => {
       isHealthy: async () => true,
       getStatus: async () => status,
     } as unknown as OpenCodeInfiniteClient;
-    const manager = new OpenCodeInfiniteSidecarManager({ client, binaryPath: "/unused", spawnProcess });
+    const manager = new OpenCodeInfiniteSidecarManager({ client, binaryPath: "/unused", spawnProcess: spawnProcess as unknown as typeof import("node:child_process").spawn });
 
     await expect(Effect.runPromise(manager.start())).resolves.toEqual({ kind: "adopted", status });
     Effect.runSync(manager.stop());
