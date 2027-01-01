@@ -5643,9 +5643,21 @@ try {
               },
               options: {},
             }),
-          openCodeInfiniteRotate: () =>\n            Effect.sync(() => {\n              record("openCodeInfiniteRotate");\n              return { ok: true, message: "Rotated", ip: "203.0.113.11" };\n            }),
-          openCodeInfiniteCheckIp: () =>\n            Effect.sync(() => {\n              record("openCodeInfiniteCheckIp");\n              return { ok: true, ip: "203.0.113.10" };\n            }),
-          openCodeInfiniteClearBurned: () =>\n            Effect.sync(() => {\n              record("openCodeInfiniteClearBurned");\n              return { ok: true, message: "Cleared" };\n            }),
+          openCodeInfiniteRotate: () =>
+            Effect.sync(() => {
+              record("openCodeInfiniteRotate");
+              return { ok: true, message: "Rotated", ip: "203.0.113.11" };
+            }),
+          openCodeInfiniteCheckIp: () =>
+            Effect.sync(() => {
+              record("openCodeInfiniteCheckIp");
+              return { ok: true, ip: "203.0.113.10" };
+            }),
+          openCodeInfiniteClearBurned: () =>
+            Effect.sync(() => {
+              record("openCodeInfiniteClearBurned");
+              return { ok: true, message: "Cleared" };
+            }),
           openCodeInfiniteSetMode: (mode) => {
             record("openCodeInfiniteSetMode", mode);
             return Effect.succeed({ ok: true, mode });
