@@ -94,3 +94,6 @@ The OpenBot repository uses PolyForm Noncommercial 1.0.0. The upstream OpenCode 
 The manager is constructed by `AgentService` only when `OPENBOT_OPENCODE_INFINITE_PROXY=1`. Startup is awaited before provider startup, and shutdown happens after provider clients stop. The default remains no sidecar startup. The manager is not exposed through IPC or settings. Automatic discovery of the OpenCode plugin's package directory is not implemented; the upstream plugin's own candidate paths are relative to its package root and must not be guessed from OpenBot's installation directory.
 
 Upstream reference: `plugin/src/sidecar.ts` resolves `INFINITE_SIDECAR`, then package-relative `sidecar/bin`, `sidecar/target/release`, and `sidecar/target/debug` paths. OpenBot currently supports only the explicit executable override until a reliable plugin-root discovery strategy is implemented.
+
+
+The sidecar manager now also exposes authenticated Effect operations for reading its status/options and invoking manual actions (`new-ip`, IP check, clear burned entries, mode selection, and auto-route). `AgentService` exposes corresponding backend methods. These methods are not yet registered in desktop IPC or surfaced in the renderer; callers cannot use them from the settings UI yet.
