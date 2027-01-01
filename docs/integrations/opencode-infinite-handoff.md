@@ -46,7 +46,7 @@ Continue the OpenCode Infinite integration in this fork. Keep the integration li
 2. `AgentService` lifecycle wiring is present: it starts or adopts the sidecar before provider startup when `OPENBOT_OPENCODE_INFINITE_PROXY=1`, and stops only an owned child after provider clients stop. Keep this order when changing shutdown.
 3. Implement reliable OpenCode plugin-root discovery for each OS. Do not guess paths from OpenBot's installation directory; keep `INFINITE_SIDECAR` as the explicit override.
 4. Decide whether an enabled-but-missing sidecar should fail backend initialization or degrade by disabling the proxy bridge. Current behaviour is fail-fast before providers start; the default remains disabled.
-5. Add a persisted setting and the complete settings path using the repository's existing contracts, IPC, renderer, web, mobile-if-applicable, and joined-server rules.
+5. Add the persisted setting and renderer controls. Reuse the V10 Team API and scoped IPC already in place; assess web and mobile only if their provider settings surfaces expose this host-specific feature.
 6. The V10 Team API route and scoped desktop IPC are implemented. Keep remote calls on the selected server host; never fall back to the local sidecar. The status response excludes raw options, gate URL, and control token.
 7. Add validation using repository-approved checks. Root guidance restricts standalone Vitest files; do not add another unit test file. Prefer an existing E2E path when it covers a protected or core flow.
 8. Update this document and `docs/integrations/opencode-infinite.md` after each meaningful stage. Keep the changelog accurate.
