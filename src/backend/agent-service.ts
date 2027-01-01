@@ -696,7 +696,12 @@ import type { NearWallet } from "./near-wallet";
 import type { CustomProviderConfig } from "./opencode-config";
 import { OpenCodeHost } from "./opencode-host";
 import { OpenCodeInfiniteSidecarManager } from "./opencode-infinite-sidecar-manager";
-import { decodeOpenCodeInfiniteSettings, OPENCODE_INFINITE_SETTINGS_FILE, readOpenCodeInfiniteSettings, type OpenCodeInfiniteSettings } from "./opencode-infinite-settings";
+import {
+  decodeOpenCodeInfiniteSettings,
+  OPENCODE_INFINITE_SETTINGS_FILE,
+  readOpenCodeInfiniteSettings,
+  type OpenCodeInfiniteSettings,
+} from "./opencode-infinite-settings";
 import type { PasswordVault } from "./password-vault";
 import { startsOwnSandbox, workspaceOnlyRefusedText, workspaceOnlyUnavailable } from "./process-confinement";
 import {
