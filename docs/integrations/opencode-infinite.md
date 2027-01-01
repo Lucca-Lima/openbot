@@ -52,7 +52,7 @@ Example file content:
   "version": 1,
   "settings": {
     "enabled": true,
-    "sidecarPath": "C:\\\\path\\\\to\\\\infinite-sidecar.exe"
+    "sidecarPath": "C:\\path\\to\\infinite-sidecar.exe"
   }
 }
 ```
