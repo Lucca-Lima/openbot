@@ -135,3 +135,8 @@ Read the root `AGENTS.md`, `src/backend/AGENTS.md`, and the two OpenCode Infinit
 
 
 - Commit `82d1286` also allows enablement without an explicit binary path when standard install discovery or `PATH` can find the sidecar. A configured relative `INFINITE_SIDECAR` is rejected if it would be used. This path has not been runtime-tested.
+
+### Latest security review
+- Commit `2dad7d7` makes the authenticated control client reject HTTP redirects. The control API is restricted to loopback HTTP, and redirects are not needed by the sidecar contract; rejecting them prevents the client from following an unexpected redirect away from the configured endpoint.
+- Commit `2e0965d` treats an empty `INFINITE_STATE_DIR` as unset and uses the platform default state directory.
+- Neither change has been runtime-tested. No E2E, typecheck, or lint run has been performed.
