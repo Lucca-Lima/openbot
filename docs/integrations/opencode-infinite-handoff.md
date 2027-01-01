@@ -47,7 +47,7 @@ Continue the OpenCode Infinite integration in this fork. Keep the integration li
 3. Implement reliable OpenCode plugin-root discovery for each OS. Do not guess paths from OpenBot's installation directory; keep `INFINITE_SIDECAR` as the explicit override.
 4. Decide whether an enabled-but-missing sidecar should fail backend initialization or degrade by disabling the proxy bridge. Current behaviour is fail-fast before providers start; the default remains disabled.
 5. Validate the settings UI, Team API settings routes, and restart behaviour. The UI uses the selected host's scoped IPC/Team API path.
-6. The V10 Team API route and scoped desktop IPC are implemented. Keep remote calls on the selected server host; never fall back to the local sidecar. The status response excludes raw options, gate URL, and control token.
+6. The V10 Team API runtime controls and the separate `opencode-infinite-settings-v1` capability/routes are implemented with scoped desktop IPC. Older hosts that only advertise `opencode-infinite-control` keep runtime controls and do not expose the new settings editor. Keep remote calls on the selected server host; never fall back to the local sidecar. The status response excludes raw options, gate URL, and control token.
 7. Add validation using repository-approved checks. Root guidance restricts standalone Vitest files; do not add another unit test file. Prefer an existing E2E path when it covers a protected or core flow.
 8. Update this document and `docs/integrations/opencode-infinite.md` after each meaningful stage. Keep the changelog accurate.
 
