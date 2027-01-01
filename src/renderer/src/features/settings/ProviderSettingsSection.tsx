@@ -713,10 +713,18 @@ function OpenCodeInfiniteSettings(props: { api: OpenCodeInfiniteSettingsApi }) {
           />
         </label>
         <div class="settings-provider-actions">
-          <Button type="button" variant="outline" size="sm" disabled={settingsBusy()} onClick={() => void saveSettings()}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={settingsBusy()}
+            onClick={() => void saveSettings()}
+          >
             {t("provider.infinite.saveSettings")}
           </Button>
-          <Text tone="muted" variant="caption">{t("provider.infinite.restartRequired")}</Text>
+          <Text tone="muted" variant="caption">
+            {t("provider.infinite.restartRequired")}
+          </Text>
         </div>
       </Show>
       <Text tone="muted" variant="caption">
