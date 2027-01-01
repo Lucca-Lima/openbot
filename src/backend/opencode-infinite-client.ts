@@ -77,6 +77,24 @@ function controlUrl(value = DEFAULT_CONTROL_URL): URL {
   return url;
 }
 
+/**
+ * Opt-in bridge for an already-running Infinite gateway.
+ * OpenBot does not spawn or stop the sidecar in this phase.
+ */
+export function openCodeInfiniteProxyEnvironment(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): Record<string, string> {
+  if (env.OPENBOT_OPENCODE_INFINITE_PROXY !== "1") return {};
+  return filterOpenCodeInfiniteProxyEnvironment(
+    {
+      HTTP_PROXY: "http://127.0.0.1:18120",
+      HTTPS_PROXY: "http://127.0.0.1:18120",
+      ALL_PROXY: "http://127.0.0.1:18120",
+    },
+    env,
+  );
+}
+
 /** Keep only proxy variables; never pass Infinite's OpenCode config or other host settings to ACP. */
 export function filterOpenCodeInfiniteProxyEnvironment(
   source: Readonly<Record<string, unknown>>,
