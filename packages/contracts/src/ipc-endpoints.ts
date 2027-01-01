@@ -631,7 +631,7 @@ import type {
   WhatsAppSenderInput,
 } from "./ipc-messaging";
 import type { ProviderModelVisibility, ProviderModelVisibilityChange } from "./ipc-model-visibility";
-import type { OpenCodeInfiniteActionResult, OpenCodeInfiniteSnapshot } from "./ipc-provider-admin";
+import type { OpenCodeInfiniteActionResult, OpenCodeInfiniteSettings, OpenCodeInfiniteSnapshot } from "./ipc-provider-admin";
 import type { OpenCodeInfiniteMode } from "./team-protocol/opencode-infinite-v10";
 import type {
   NearAgentsInput,
@@ -1523,6 +1523,8 @@ export const IPC_ENDPOINTS = {
     clearApiKey: scopedRequest<AgentProviderId, AgentStatus, "required">()("provider-admin:clear-api-key"),
     getRuntimes: scopedQuery<ProviderRuntimeSnapshot, "required">()("provider-admin:get-runtimes"),
     openCodeInfiniteStatus: scopedQuery<OpenCodeInfiniteSnapshot, "required">()("provider-admin:open-code-infinite-status"),
+    openCodeInfiniteSettings: scopedQuery<OpenCodeInfiniteSettings, "required">()("provider-admin:open-code-infinite-settings"),
+    openCodeInfiniteSaveSettings: scopedRequest<OpenCodeInfiniteSettings, OpenCodeInfiniteSettings, "required">()("provider-admin:open-code-infinite-save-settings"),
     openCodeInfiniteRotate: scopedQuery<OpenCodeInfiniteActionResult, "required">()("provider-admin:open-code-infinite-rotate"),
     openCodeInfiniteCheckIp: scopedQuery<OpenCodeInfiniteActionResult, "required">()("provider-admin:open-code-infinite-check-ip"),
     openCodeInfiniteClearBurned: scopedQuery<OpenCodeInfiniteActionResult, "required">()("provider-admin:open-code-infinite-clear-burned"),
