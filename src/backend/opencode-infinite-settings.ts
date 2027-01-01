@@ -15,7 +15,8 @@ const DEFAULT_SETTINGS: OpenCodeInfiniteSettings = {
 
 export function readOpenCodeInfiniteSettings(userDataPath: string): OpenCodeInfiniteSettings {
   try {
-    return decodeOpenCodeInfiniteSettings(JSON.parse(readFileSync(join(userDataPath, OPENCODE_INFINITE_SETTINGS_FILE), "utf8")));
+    const contents = readFileSync(join(userDataPath, OPENCODE_INFINITE_SETTINGS_FILE), "utf8");
+    return decodeOpenCodeInfiniteSettings(JSON.parse(contents));
   } catch {
     return DEFAULT_SETTINGS;
   }
