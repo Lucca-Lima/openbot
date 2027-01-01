@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 
 export const OPENCODE_INFINITE_SETTINGS_FILE = "openbot-opencode-infinite-v1.json";
 
@@ -34,6 +34,7 @@ export function readOpenCodeInfiniteSettings(userDataPath: string): OpenCodeInfi
         : typeof settings.sidecarPath === "string" && settings.sidecarPath.trim()
           ? settings.sidecarPath.trim()
           : null;
+    if (sidecarPath !== null && !isAbsolute(sidecarPath)) return DEFAULT_SETTINGS;
 
     return { enabled: settings.enabled, sidecarPath };
   } catch {
