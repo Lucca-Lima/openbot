@@ -24,3 +24,5 @@ Enabling the integration no longer requires an explicit executable path when the
 
 
 The settings save operation now permits automatic executable discovery. It rejects a relative `INFINITE_SIDECAR` only when that override would be used, rather than requiring an explicit executable path for all installations. Runtime validation remains outstanding.
+
+The authenticated loopback control client rejects HTTP redirects, keeping control requests on the configured local API endpoint. This has not been runtime-tested.
