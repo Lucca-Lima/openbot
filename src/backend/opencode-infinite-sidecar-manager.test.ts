@@ -229,7 +229,7 @@ describe("OpenCodeInfiniteSidecarManager", () => {
         "exited before its control API became healthy",
       );
       expect(spawnProcess).toHaveBeenCalledOnce();
-      expect(Effect.runSync(manager.state())).toEqual({ kind: "stopped" });
+      await expect(Effect.runPromise(manager.state())).resolves.toEqual({ kind: "stopped" });
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
