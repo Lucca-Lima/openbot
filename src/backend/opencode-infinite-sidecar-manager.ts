@@ -104,8 +104,13 @@ export class OpenCodeInfiniteSidecarManager {
   snapshot(): Effect.Effect<{ readonly state: OpenCodeInfiniteSidecarState; readonly options: import("./opencode-infinite-client").OpenCodeInfiniteOptions }, Error> {
     return Effect.tryPromise({
       try: async () => {
-        const state = await Effect.runPromise(this.state());
-        if (state.kind === "stopped") throw new Error("OpenCode Infinite is not running.");
+        if (this.#stopped || !(await this.#client.isHealthy())) {
+          throw new Error("OpenCode Infinite is not running.");
+        }
+        const status = await this.#client.getStatus();
+        const state: OpenCodeInfiniteSidecarState = this.#child
+          ? { kind: "owned", status }
+          : { kind: "adopted", status };
         const options = await this.#client.getOptions();
         return { state, options };
       },
