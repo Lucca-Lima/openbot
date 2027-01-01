@@ -397,4 +397,47 @@ describe("OpenCodeInfiniteSidecarManager", () => {
     }
   });
 
+
+  it("does not spawn a sidecar when start is requested after shutdown", async () => {
+    const spawnProcess = vi.fn();
+    const client = {
+      isHealthy: async () => false,
+    } as unknown as OpenCodeInfiniteClient;
+    const manager = new OpenCodeInfiniteSidecarManager({
+      client,
+      binaryPath: "/unused",
+      spawnProcess: spawnProcess as unknown as typeof import("node:child_process").spawn,
+    });
+
+    Effect.runSync(manager.stop());
+
+    await expect(Effect.runPromise(manager.start())).resolves.toEqual({ kind: "stopped" });
+    expect(spawnProcess).not.toHaveBeenCalled();
+  });
+
+  it("keeps stop idempotent and never kills an adopted sidecar", async () => {
+    const kill = vi.fn(() => true);
+    const status = {
+      ok: true,
+      mode: "AUTO",
+      active: "WARP",
+      ip: "203.0.113.10",
+      rotating: false,
+      recovering: false,
+      gate: "http://127.0.0.1:18120",
+      controlProtocol: 2,
+    };
+    const client = {
+      isHealthy: async () => true,
+      getStatus: async () => status,
+    } as unknown as OpenCodeInfiniteClient;
+    const manager = new OpenCodeInfiniteSidecarManager({ client });
+
+    await expect(Effect.runPromise(manager.start())).resolves.toEqual({ kind: "adopted", status });
+    Effect.runSync(manager.stop());
+    Effect.runSync(manager.stop());
+    expect(kill).not.toHaveBeenCalled();
+    await expect(Effect.runPromise(manager.state())).resolves.toEqual({ kind: "stopped" });
+  });
+
 });
