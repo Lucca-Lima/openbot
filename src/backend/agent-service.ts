@@ -10464,13 +10464,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     Effect.runFork(this.#watchRunnerRuns().pipe(Effect.forkIn(this.#scope)));
     const infiniteSettings = readOpenCodeInfiniteSettings(this.#store.database.userDataPath);
     if (infiniteSettings.enabled) {
-      this.#previousInfiniteProxySetting = process.env.OPENBOT_OPENCODE_INFINITE_PROXY;
-      process.env.OPENBOT_OPENCODE_INFINITE_PROXY = "1";
       const sidecar = new OpenCodeInfiniteSidecarManager({ binaryPath: infiniteSettings.sidecarPath });
       this.#infiniteSidecar = sidecar;
       yield* sidecar.start().pipe(
         Effect.mapError((cause) => new AgentLifecycleFailed({ operation: "start OpenCode Infinite sidecar", cause })),
       );
+      this.#previousInfiniteProxySetting = process.env.OPENBOT_OPENCODE_INFINITE_PROXY;
+      process.env.OPENBOT_OPENCODE_INFINITE_PROXY = "1";
     }
     const openCodeStartsLate = this.#providers.startsLate("opencode");
     const starting = yield* this.#providers
