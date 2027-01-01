@@ -79,7 +79,7 @@ import {
 } from "@openbot/ui/features/settings/ProviderSettingsPage";
 import { useText } from "@openbot/ui/text";
 import type { JSX } from "@solidjs/web";
-import { createEffect, createMemo, createSignal, createStore, onCleanup, Show, untrack } from "solid-js";
+import { createEffect, createMemo, createSignal, createStore, For, onCleanup, Show, untrack } from "solid-js";
 import { ProviderSignInDialogs } from "../../components/ProviderSignInDialogs";
 import type { ProviderConnectionApi } from "../../components/provider-connection-api";
 import { useLayout } from "../../layout";
@@ -656,7 +656,7 @@ function OpenCodeInfiniteSettings(props: { api: OpenCodeInfiniteSettingsApi }) {
 
   return (
     <section class="settings-provider-section">
-      <Text weight="semibold">{t("provider.infinite.title")}</Text>
+      <Text>{t("provider.infinite.title")}</Text>
       <Text tone="muted" variant="caption">
         {snapshot()
           ? t("provider.infinite.summary", {
@@ -686,9 +686,7 @@ function OpenCodeInfiniteSettings(props: { api: OpenCodeInfiniteSettingsApi }) {
             disabled={busy() || !snapshot()?.available}
             onChange={(event) => void run(() => props.api.setMode(event.currentTarget.value as OpenCodeInfiniteMode))}
           >
-            {#each OPENCODE_INFINITE_MODES as mode}
-              <option value={mode}>{mode}</option>
-            {/each}
+            <For each={OPENCODE_INFINITE_MODES}>{(mode) => <option value={mode}>{mode}</option>}</For>
           </select>
         </label>
         <Button type="button" variant="outline" size="sm" disabled={busy() || !snapshot()?.available} onClick={() => void run(() => props.api.setAutoRoute(true))}>
