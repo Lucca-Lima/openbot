@@ -487,6 +487,11 @@ export const messages = defineMessages("provider", {
   "provider.settings.disconnectLocalOnly":
     "OpenBot signs {provider} out on this computer. The {provider} CLI in your terminal keeps its own sign-in.",
   "provider.settings.updateAll": "Update all",
+  "provider.infinite.enabled": "Enable Infinite on this host",
+  "provider.infinite.sidecarPath": "Sidecar executable path",
+  "provider.infinite.saveSettings": "Save startup settings",
+  "provider.infinite.settingsFailed": "Could not save Infinite settings.",
+  "provider.infinite.restartRequired": "Restart this host to apply startup changes.",
   "provider.infinite.title": "OpenCode Infinite",
   "provider.infinite.summary": "Mode: {mode} · Route: {active} · IP: {ip}",
   "provider.infinite.loading": "Loading Infinite status…",
