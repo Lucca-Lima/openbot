@@ -34,7 +34,7 @@ export class OpenCodeInfiniteSidecarManager {
     readonly stopGracePeriodMs?: number;
   } = {}) {
     this.#client = options.client ?? new OpenCodeInfiniteClient();
-    this.#binaryPath = options.binaryPath ?? process.env.INFINITE_SIDECAR;
+    this.#binaryPath = options.binaryPath?.trim() || process.env.INFINITE_SIDECAR?.trim() || undefined;
     this.#spawnProcess = options.spawnProcess ?? spawn;
     this.#startTimeoutMs = options.startTimeoutMs ?? START_TIMEOUT_MS;
     this.#healthIntervalMs = options.healthIntervalMs ?? HEALTH_INTERVAL_MS;
