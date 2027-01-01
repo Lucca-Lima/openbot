@@ -41,6 +41,7 @@ import { decodeMcpSignInRelayPage } from "./ipc-mcp-servers";
 import { isDynamicRecord, isHttpsUrl, isNumber, isOneOf, isString } from "./runtime-values";
 import { PROVIDER_ACCOUNTS_MESSAGE_LIMIT } from "./team-protocol/provider-accounts-v1";
 import { PROVIDER_HOST_SIGN_IN_ERROR_LIMIT } from "./team-protocol/provider-host-sign-in-v1";
+import { OPENCODE_INFINITE_MODES, type OpenCodeInfiniteMode } from "./team-protocol/opencode-infinite-v10";
 
 export function decodeProviderCodeLoginStart(value: unknown): ProviderCodeLoginStart {
   if (!isDynamicRecord(value)) throw new Error("Invalid code login.");
@@ -318,4 +319,66 @@ export function decodeCustomAgentResult(value: unknown): CustomAgentResult {
 export function decodeCustomProviderResult(value: unknown): CustomProviderResult {
   if (!isCustomProviderResult(value)) throw new Error("Invalid custom provider result.");
   return value;
+}
+
+export interface OpenCodeInfiniteSnapshot {
+  readonly available: boolean;
+  readonly state: "owned" | "adopted";
+  readonly mode: OpenCodeInfiniteMode;
+  readonly active: string;
+  readonly ip: string;
+  readonly rotating: boolean;
+  readonly recovering: boolean;
+  readonly controlProtocol: 2;
+}
+
+export interface OpenCodeInfiniteActionResult {
+  readonly ok: boolean;
+  readonly message?: string | null;
+  readonly mode?: string | null;
+  readonly ip?: string | null;
+}
+
+export function decodeOpenCodeInfiniteSnapshot(value: unknown): OpenCodeInfiniteSnapshot {
+  if (
+    !isDynamicRecord(value) ||
+    typeof value.available !== "boolean" ||
+    !isOneOf(["owned", "adopted"], value.state) ||
+    !isOneOf(OPENCODE_INFINITE_MODES, value.mode) ||
+    !isString(value.active) ||
+    value.active.length > 64 ||
+    !isString(value.ip) ||
+    value.ip.length > 128 ||
+    typeof value.rotating !== "boolean" ||
+    typeof value.recovering !== "boolean" ||
+    value.controlProtocol !== 2
+  )
+    throw new Error("Invalid OpenCode Infinite status.");
+  return {
+    available: value.available,
+    state: value.state,
+    mode: value.mode,
+    active: value.active,
+    ip: value.ip,
+    rotating: value.rotating,
+    recovering: value.recovering,
+    controlProtocol: 2,
+  };
+}
+
+export function decodeOpenCodeInfiniteActionResult(value: unknown): OpenCodeInfiniteActionResult {
+  if (
+    !isDynamicRecord(value) ||
+    typeof value.ok !== "boolean" ||
+    (value.message !== undefined && value.message !== null && (!isString(value.message) || value.message.length > 1024)) ||
+    (value.mode !== undefined && value.mode !== null && (!isString(value.mode) || value.mode.length > 64)) ||
+    (value.ip !== undefined && value.ip !== null && (!isString(value.ip) || value.ip.length > 128))
+  )
+    throw new Error("Invalid OpenCode Infinite action result.");
+  return {
+    ok: value.ok,
+    ...(value.message === undefined ? {} : { message: value.message as string | null }),
+    ...(value.mode === undefined ? {} : { mode: value.mode as string | null }),
+    ...(value.ip === undefined ? {} : { ip: value.ip as string | null }),
+  };
 }
