@@ -10472,10 +10472,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (infiniteSettings.enabled) {
       const sidecar = new OpenCodeInfiniteSidecarManager({ binaryPath: infiniteSettings.sidecarPath ?? undefined });
       this.#infiniteSidecar = sidecar;
+      // Capture the inherited value before startup can fail or shutdown can race it.
+      this.#previousInfiniteProxySetting = process.env.OPENBOT_OPENCODE_INFINITE_PROXY;
       yield* sidecar.start().pipe(
         Effect.mapError((cause) => new AgentLifecycleFailed({ operation: "start OpenCode Infinite sidecar", cause })),
       );
-      this.#previousInfiniteProxySetting = process.env.OPENBOT_OPENCODE_INFINITE_PROXY;
+      // stop() may have run while the sidecar health check was pending.
+      if (this.#stopping) return;
       process.env.OPENBOT_OPENCODE_INFINITE_PROXY = "1";
     } else if (process.env.OPENBOT_OPENCODE_INFINITE_PROXY === "1") {
       this.#previousInfiniteProxySetting = process.env.OPENBOT_OPENCODE_INFINITE_PROXY;
