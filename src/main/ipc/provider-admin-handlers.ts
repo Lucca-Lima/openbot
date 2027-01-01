@@ -141,6 +141,7 @@ import { PROVIDERS_V5_CAPABILITY, PROVIDERS_V5_ROUTES } from "@openbot/contracts
 import { PROVIDERS_V8_CAPABILITY, PROVIDERS_V8_ROUTES } from "@openbot/contracts/team-protocol/providers-v8";
 import {
   OPENCODE_INFINITE_CAPABILITY,
+  OPENCODE_INFINITE_SETTINGS_CAPABILITY,
   OPENCODE_INFINITE_MODES,
   OPENCODE_INFINITE_ROUTES,
   type OpenCodeInfiniteMode,
@@ -315,6 +316,7 @@ export function providerAdminIpcHandlers({
 
   const remote = capabilityPost(remoteServers, PROVIDERS_ADMIN_CAPABILITY, sourceText("error.provider.localOnly"));
   const infinitePost = capabilityPost(remoteServers, OPENCODE_INFINITE_CAPABILITY, sourceText("error.team.providersUnsupported"));
+  const infiniteSettingsPost = capabilityPost(remoteServers, OPENCODE_INFINITE_SETTINGS_CAPABILITY, sourceText("error.team.providersUnsupported"));
 
   async function remoteChange(serverId: string, path: string, body: unknown): Promise<AgentStatus> {
     await remote(serverId, path, acceptEmpty, body);
@@ -738,12 +740,12 @@ export function providerAdminIpcHandlers({
       openCodeInfiniteSettings: scopedQueryHandler({
         local: () => decodeOpenCodeInfiniteSettings(service.openCodeInfiniteSettings()),
         remote: (serverId) =>
-          infinitePost(serverId, OPENCODE_INFINITE_ROUTES.settings, decodeOpenCodeInfiniteSettings, {}),
+          infiniteSettingsPost(serverId, OPENCODE_INFINITE_ROUTES.settings, decodeOpenCodeInfiniteSettings, {}),
       }),
       openCodeInfiniteSaveSettings: scopedHandler(parseInfiniteSettings, {
         local: (settings) => runCauseEffect(service.openCodeInfiniteSaveSettings(settings)),
         remote: (settings, serverId) =>
-          infinitePost(serverId, OPENCODE_INFINITE_ROUTES.saveSettings, decodeOpenCodeInfiniteSettings, settings),
+          infiniteSettingsPost(serverId, OPENCODE_INFINITE_ROUTES.saveSettings, decodeOpenCodeInfiniteSettings, settings),
       }),
       openCodeInfiniteStatus: scopedQueryHandler({
         local: async () => {
