@@ -18233,9 +18233,15 @@ try {
     };
     const unsupportedSettings = await call("POST", OPENCODE_INFINITE_ROUTES.settings, { ...runtimeOnly, json: {} });
     const startupSettings = await call("POST", OPENCODE_INFINITE_ROUTES.settings, { ...v10, json: {} });
+    const absoluteSidecarPath =
+      process.platform === "win32" ? "C:\\OpenCode\\infinite-sidecar.exe" : "/opt/OpenCode/infinite-sidecar";
     const savedStartupSettings = await call("POST", OPENCODE_INFINITE_ROUTES.saveSettings, {
       ...v10,
-      json: { enabled: true, sidecarPath: "C:\\OpenCode\\infinite-sidecar.exe" },
+      json: { enabled: true, sidecarPath: absoluteSidecarPath },
+    });
+    const relativeSidecarPath = await call("POST", OPENCODE_INFINITE_ROUTES.saveSettings, {
+      ...v10,
+      json: { enabled: true, sidecarPath: "infinite-sidecar" },
     });
     const memberSettings = await call("POST", OPENCODE_INFINITE_ROUTES.settings, {
       ...v10,
@@ -18250,10 +18256,11 @@ try {
         field(startupSettings.body, "sidecarPath") === null &&
         savedStartupSettings.status === 200 &&
         field(savedStartupSettings.body, "enabled") === true &&
+        relativeSidecarPath.status === 400 &&
         memberSettings.status === 403 &&
         unsupportedSettings.status === 400 &&
         isDeepStrictEqual(callsOf("openCodeInfiniteSaveSettings"), [
-          [{ enabled: true, sidecarPath: "C:\\OpenCode\\infinite-sidecar.exe" }],
+          [{ enabled: true, sidecarPath: absoluteSidecarPath }],
         ]),
       [summary(startupSettings), summary(savedStartupSettings), summary(memberSettings), summary(unsupportedSettings)],
     );
