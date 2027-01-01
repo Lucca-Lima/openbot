@@ -697,7 +697,7 @@ function OpenCodeInfiniteSettings(props: { api: OpenCodeInfiniteSettingsApi }) {
         </Button>
       </div>
       <Show when={error()}>
-        <Text tone="danger" role="alert">{error()}</Text>
+        <Text role="alert">{error()}</Text>
       </Show>
       <Show when={snapshot() && !snapshot()?.available}>
         <Text tone="muted" variant="caption">{t("provider.infinite.unavailable")}</Text>
