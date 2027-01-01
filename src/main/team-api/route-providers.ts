@@ -146,6 +146,12 @@ export async function routeProviders(
       case PROVIDERS_V8_ROUTES.codeLoginCancel:
         await runCauseEffect(service.cancelProviderCodeLogin(parsed(hostProvider, body)));
         return json(200, {});
+      case OPENCODE_INFINITE_ROUTES.settings:
+        return json(200, await runCauseEffect(service.openCodeInfiniteSettings()));
+      case OPENCODE_INFINITE_ROUTES.saveSettings: {
+        const settings = parsed(infiniteSettings, body);
+        return json(200, await runCauseEffect(service.openCodeInfiniteSaveSettings(settings)));
+      }
       case OPENCODE_INFINITE_ROUTES.status: {
         const snapshot = await runCauseEffect(service.openCodeInfiniteSnapshot());
         const status = snapshot.state.status;
@@ -658,6 +664,14 @@ function wireSnapshotV5(snapshot: ProviderRuntimeSnapshot): WireProviderRuntimeS
     ...wire,
     providers: { ...wire.providers, pi: wireStatus(snapshot.providers.pi), muse: wireStatus(snapshot.providers.muse) },
   };
+}
+
+function infiniteSettings(body: DynamicRecord) {
+  if (
+    typeof body.enabled !== "boolean" ||
+    (body.sidecarPath !== null && (typeof body.sidecarPath !== "string" || body.sidecarPath.length > 4096))
+  ) throw new Error("Invalid OpenCode Infinite settings.");
+  return { enabled: body.enabled, sidecarPath: body.sidecarPath as string | null };
 }
 
 function infiniteMode(body: DynamicRecord): OpenCodeInfiniteMode {
