@@ -67,3 +67,10 @@ Continue the OpenCode Infinite integration in this fork. Keep the integration li
 ## Suggested instruction for the next coding agent
 
 Read the root `AGENTS.md`, `src/backend/AGENTS.md`, and the two OpenCode Infinite integration documents first. Inspect the current branch and working tree. Continue with the next incomplete step. Follow existing architecture and licensing constraints. Make focused commits on `feature/openbot-infinite`. Do not claim tests passed unless you ran them and can report the exact command and result.
+
+
+### Latest progress: backend control surface
+- `OpenCodeInfiniteSidecarManager` exposes Effect operations for snapshot (status + options), rotate, IP check, clear burned entries, set mode, and set auto-route.
+- `AgentService` exposes matching methods and rejects calls when the integration was not enabled at backend startup.
+- These are backend-only methods so far. Desktop IPC endpoints, runtime decoders, and renderer controls remain to be implemented; do not claim the settings UI is available.
+- Review the new manager methods and add focused tests before wiring untrusted renderer input into them. In particular, validate mode strings at the IPC boundary against the exact supported union.
