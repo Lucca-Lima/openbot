@@ -30,7 +30,7 @@ The upstream plugin documents the control API at `127.0.0.1:18130`; all requests
 - `GET /status`: status, including mode, active route, proxy, exit IP, rotating/recovering flags, gate/control addresses and `controlProtocol`.
 - `GET /env`: proxy environment plus Auto JB/OpenCode configuration. OpenBot must filter this response and must never copy `OPENCODE_CONFIG_CONTENT` or Auto JB variables.
 - `POST /mode?mode=AUTO|WARP|TOR|PROXY|SOCKS|MULLVAD|WINDSCRIBE|PSIPHON|LANTERN|URNETWORK|NONE`: select a route.
-- `POST /new-ip` (or `/rotate`): request a new exit.
+- `POST /new-ip`: request a new exit.
 - `POST /stop`: stop helper processes and the sidecar.
 
 Windows state defaults to `%APPDATA%\\opencode-infinite-plugin`; Unix uses `$XDG_CONFIG_HOME/opencode-infinite-plugin` or `$HOME/.config/opencode-infinite-plugin`. `INFINITE_STATE_DIR` overrides the state directory. The plugin's sidecar binary is named `infinite-sidecar.exe` on Windows and `infinite-sidecar` elsewhere.
