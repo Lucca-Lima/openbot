@@ -62,8 +62,9 @@ When the opt-in variable is enabled, `AgentService.initialize` starts or adopts 
 The backend client now exposes authenticated, loopback-only calls for reading and updating
 sidecar options, checking the current IP, clearing burned entries, changing routing mode,
 toggling automatic routing, and requesting a new IP. Option updates are sent as JSON.
-These methods are groundwork for a future OpenBot settings panel; they do not imply that
-the sidecar is started, stopped, or managed by OpenBot yet.
+These methods are groundwork for a future OpenBot settings panel. The lifecycle manager
+is already wired into `AgentService`: it starts or adopts the sidecar before provider startup
+when the opt-in flag is enabled, and stops only a child it owns after provider clients stop.
 
 
 ## Current implementation state
