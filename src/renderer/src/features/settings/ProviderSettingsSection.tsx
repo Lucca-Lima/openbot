@@ -633,6 +633,7 @@ function OpenCodeInfiniteSettings(props: { api: OpenCodeInfiniteSettingsApi }) {
       const value = await props.api.settings();
       setSettings(value);
       setSidecarPath(value.sidecarPath ?? "");
+      if (value.enabled) void refresh();
     } catch (cause) {
       setError(errorMessage(cause, t("provider.infinite.failed")));
     }
@@ -683,7 +684,6 @@ function OpenCodeInfiniteSettings(props: { api: OpenCodeInfiniteSettingsApi }) {
   }
 
   createEffect(() => {
-    void refresh();
     void loadSettings();
   });
 
