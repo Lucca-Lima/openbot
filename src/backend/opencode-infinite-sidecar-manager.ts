@@ -1,6 +1,6 @@
 import { access, stat } from "node:fs/promises";
 import { constants as fsConstants } from "node:fs";
-import { isAbsolute } from "node:path";
+import { delimiter, isAbsolute, resolve } from "node:path";
 import { spawn, type ChildProcess } from "node:child_process";
 import { Effect } from "effect";
 import { OpenCodeInfiniteClient, type OpenCodeInfiniteStatus } from "./opencode-infinite-client";
@@ -62,20 +62,10 @@ export class OpenCodeInfiniteSidecarManager {
       const status = await this.#client.getStatus();
       return this.#stopped ? { kind: "stopped" } : { kind: "adopted", status };
     }
-    if (!this.#binaryPath) {
-      throw new Error("OpenCode Infinite sidecar is not running. Set INFINITE_SIDECAR to its executable path to allow OpenBot to start it.");
-    }
-    if (!isAbsolute(this.#binaryPath)) {
-      throw new Error("OpenCode Infinite sidecar path must be absolute.");
-    }
-    const binaryInfo = await stat(this.#binaryPath);
-    if (!binaryInfo.isFile()) {
-      throw new Error("OpenCode Infinite sidecar path must point to a file.");
-    }
-    await access(this.#binaryPath, process.platform === "win32" ? undefined : fsConstants.X_OK);
+    const binaryPath = await this.#resolveBinaryPath();
     if (this.#stopped) return { kind: "stopped" };
 
-    const child = this.#spawnProcess(this.#binaryPath, [], {
+    const child = this.#spawnProcess(binaryPath, [], {
       stdio: "ignore",
       windowsHide: true,
       detached: false,
@@ -131,6 +121,40 @@ export class OpenCodeInfiniteSidecarManager {
       this.#stopOwnedChild(child);
       throw cause;
     }
+  }
+
+  async #resolveBinaryPath(): Promise<string> {
+    if (this.#binaryPath) {
+      if (!isAbsolute(this.#binaryPath)) {
+        throw new Error("OpenCode Infinite sidecar path must be absolute.");
+      }
+      const binaryInfo = await stat(this.#binaryPath);
+      if (!binaryInfo.isFile()) {
+        throw new Error("OpenCode Infinite sidecar path must point to a file.");
+      }
+      await access(this.#binaryPath, process.platform === "win32" ? undefined : fsConstants.X_OK);
+      return this.#binaryPath;
+    }
+
+    const executableNames = process.platform === "win32" ? ["infinite-sidecar.exe"] : ["infinite-sidecar"];
+    const searchDirectories = (process.env.PATH ?? "").split(delimiter).filter(Boolean);
+    for (const directory of searchDirectories) {
+      for (const executableName of executableNames) {
+        const candidate = resolve(directory, executableName);
+        try {
+          const binaryInfo = await stat(candidate);
+          if (!binaryInfo.isFile()) continue;
+          await access(candidate, process.platform === "win32" ? undefined : fsConstants.X_OK);
+          return candidate;
+        } catch {
+          continue;
+        }
+      }
+    }
+
+    throw new Error(
+      "OpenCode Infinite sidecar is not running and no executable was found on PATH. Set sidecarPath or INFINITE_SIDECAR to its absolute executable path.",
+    );
   }
 
   state(): Effect.Effect<OpenCodeInfiniteSidecarState, Error> {
