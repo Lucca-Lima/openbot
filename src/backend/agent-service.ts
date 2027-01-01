@@ -10942,6 +10942,42 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     });
   }
 
+  openCodeInfiniteSnapshot() {
+    return this.#infiniteSidecar
+      ? this.#infiniteSidecar.snapshot()
+      : Effect.fail(new Error("OpenCode Infinite integration is disabled. Set OPENBOT_OPENCODE_INFINITE_PROXY=1 and restart OpenBot."));
+  }
+
+  openCodeInfiniteRotate() {
+    return this.#infiniteSidecar
+      ? this.#infiniteSidecar.rotate()
+      : Effect.fail(new Error("OpenCode Infinite integration is disabled."));
+  }
+
+  openCodeInfiniteCheckIp() {
+    return this.#infiniteSidecar
+      ? this.#infiniteSidecar.checkIp()
+      : Effect.fail(new Error("OpenCode Infinite integration is disabled."));
+  }
+
+  openCodeInfiniteClearBurned() {
+    return this.#infiniteSidecar
+      ? this.#infiniteSidecar.clearBurned()
+      : Effect.fail(new Error("OpenCode Infinite integration is disabled."));
+  }
+
+  openCodeInfiniteSetMode(mode: import("./opencode-infinite-client").OpenCodeInfiniteMode) {
+    return this.#infiniteSidecar
+      ? this.#infiniteSidecar.setMode(mode)
+      : Effect.fail(new Error("OpenCode Infinite integration is disabled."));
+  }
+
+  openCodeInfiniteSetAutoRoute(enabled: boolean) {
+    return this.#infiniteSidecar
+      ? this.#infiniteSidecar.setAutoRoute(enabled)
+      : Effect.fail(new Error("OpenCode Infinite integration is disabled."));
+  }
+
   ensureRunnerProvider(provider: AgentProvider): Effect.Effect<unknown, { readonly cause: unknown }> {
     return this.#providers.ensureProvider(provider);
   }
