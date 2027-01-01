@@ -728,9 +728,6 @@ function OpenCodeInfiniteSettings(props: { api: OpenCodeInfiniteSettingsApi }) {
           </Text>
         </div>
       </Show>
-      <Show when={props.api.settingsAvailable && !settings().enabled}>
-        <Text tone="muted" variant="caption">{t("provider.infinite.disabled")}</Text>
-      </Show>
       <Text tone="muted" variant="caption">
         {snapshot()
           ? t("provider.infinite.summary", {
@@ -738,7 +735,9 @@ function OpenCodeInfiniteSettings(props: { api: OpenCodeInfiniteSettingsApi }) {
               active: snapshot()?.active ?? "",
               ip: snapshot()?.ip || t("provider.infinite.unknown"),
             })
-          : t("provider.infinite.loading")}
+          : props.api.settingsAvailable && !settings().enabled
+            ? t("provider.infinite.disabled")
+            : t("provider.infinite.loading")}
       </Text>
       <div class="settings-provider-actions">
         <Button type="button" variant="outline" size="sm" disabled={busy()} onClick={() => void refresh()}>
