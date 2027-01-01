@@ -16,13 +16,19 @@ export type OpenCodeInfiniteSidecarState =
 export class OpenCodeInfiniteSidecarManager {
   readonly #client: OpenCodeInfiniteClient;
   readonly #binaryPath?: string;
+  readonly #spawnProcess: typeof spawn;
   #child: ChildProcess | null = null;
   #starting: Promise<OpenCodeInfiniteSidecarState> | null = null;
   #stopped = false;
 
-  constructor(options: { readonly client?: OpenCodeInfiniteClient; readonly binaryPath?: string } = {}) {
+  constructor(options: {
+    readonly client?: OpenCodeInfiniteClient;
+    readonly binaryPath?: string;
+    readonly spawnProcess?: typeof spawn;
+  } = {}) {
     this.#client = options.client ?? new OpenCodeInfiniteClient();
     this.#binaryPath = options.binaryPath ?? process.env.INFINITE_SIDECAR;
+    this.#spawnProcess = options.spawnProcess ?? spawn;
   }
 
   start(): Effect.Effect<OpenCodeInfiniteSidecarState, Error> {
@@ -59,7 +65,7 @@ export class OpenCodeInfiniteSidecarManager {
     await access(this.#binaryPath, process.platform === "win32" ? undefined : fsConstants.X_OK);
     if (this.#stopped) return { kind: "stopped" };
 
-    const child = spawn(this.#binaryPath, [], {
+    const child = this.#spawnProcess(this.#binaryPath, [], {
       stdio: "ignore",
       windowsHide: true,
       detached: false,
@@ -88,10 +94,16 @@ export class OpenCodeInfiniteSidecarManager {
           this.#stopOwnedChild(child);
           return { kind: "stopped" };
         }
+        if (this.#child !== child) {
+          throw new Error("OpenCode Infinite sidecar exited while its control API was becoming healthy.");
+        }
         const status = await this.#client.getStatus();
         if (this.#stopped) {
           this.#stopOwnedChild(child);
           return { kind: "stopped" };
+        }
+        if (this.#child !== child) {
+          throw new Error("OpenCode Infinite sidecar exited while its status was being read.");
         }
         return { kind: "owned", status };
       }
