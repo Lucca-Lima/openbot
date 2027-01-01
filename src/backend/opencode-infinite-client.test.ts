@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { filterOpenCodeInfiniteProxyEnvironment } from "./opencode-infinite-client";
+import {
+  filterOpenCodeInfiniteProxyEnvironment,
+  openCodeInfiniteStateDirectory,
+  openCodeInfiniteTokenPath,
+} from "./opencode-infinite-client";
 
 describe("filterOpenCodeInfiniteProxyEnvironment", () => {
   it("keeps only proxy variables from the sidecar response", () => {
@@ -45,5 +49,32 @@ describe("filterOpenCodeInfiniteProxyEnvironment", () => {
       NO_PROXY: "localhost,127.0.0.1,::1",
       no_proxy: "localhost,127.0.0.1,::1",
     });
+  });
+});
+
+describe("OpenCode Infinite state paths", () => {
+  it("uses INFINITE_STATE_DIR when explicitly set", () => {
+    expect(
+      openCodeInfiniteStateDirectory({
+        INFINITE_STATE_DIR: "/custom/infinite-state",
+        APPDATA: "/windows/appdata",
+        HOME: "/home/test",
+      }, "linux"),
+    ).toBe("/custom/infinite-state");
+    expect(
+      openCodeInfiniteTokenPath({ INFINITE_STATE_DIR: "/custom/infinite-state" }, "linux"),
+    ).toBe("/custom/infinite-state/control.token");
+  });
+
+  it("uses XDG_CONFIG_HOME on Unix", () => {
+    expect(
+      openCodeInfiniteStateDirectory({ XDG_CONFIG_HOME: "/config", HOME: "/home/test" }, "linux"),
+    ).toBe("/config/opencode-infinite-plugin");
+  });
+
+  it("falls back to HOME/.config on Unix", () => {
+    expect(openCodeInfiniteStateDirectory({ HOME: "/home/test" }, "linux")).toBe(
+      "/home/test/.config/opencode-infinite-plugin",
+    );
   });
 });
