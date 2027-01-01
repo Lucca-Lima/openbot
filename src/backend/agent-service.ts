@@ -10469,11 +10469,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (this.#stopping) return;
     Effect.runFork(this.#watchRunnerRuns().pipe(Effect.forkIn(this.#scope)));
     const infiniteSettings = readOpenCodeInfiniteSettings(this.#store.database.userDataPath);
+    // Preserve the exact inherited value, including nonstandard opt-out values.
+    this.#previousInfiniteProxySetting = process.env.OPENBOT_OPENCODE_INFINITE_PROXY;
     if (infiniteSettings.enabled) {
       const sidecar = new OpenCodeInfiniteSidecarManager({ binaryPath: infiniteSettings.sidecarPath ?? undefined });
       this.#infiniteSidecar = sidecar;
-      // Capture the inherited value before startup can fail or shutdown can race it.
-      this.#previousInfiniteProxySetting = process.env.OPENBOT_OPENCODE_INFINITE_PROXY;
       yield* sidecar.start().pipe(
         Effect.mapError((cause) => new AgentLifecycleFailed({ operation: "start OpenCode Infinite sidecar", cause })),
       );
@@ -10481,7 +10481,6 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       if (this.#stopping) return;
       process.env.OPENBOT_OPENCODE_INFINITE_PROXY = "1";
     } else if (process.env.OPENBOT_OPENCODE_INFINITE_PROXY === "1") {
-      this.#previousInfiniteProxySetting = process.env.OPENBOT_OPENCODE_INFINITE_PROXY;
       delete process.env.OPENBOT_OPENCODE_INFINITE_PROXY;
     }
     const openCodeStartsLate = this.#providers.startsLate("opencode");
