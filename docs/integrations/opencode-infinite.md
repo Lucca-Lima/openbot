@@ -78,3 +78,18 @@ the sidecar is started, stopped, or managed by OpenBot yet.
 ## License and distribution
 
 The OpenBot repository uses PolyForm Noncommercial 1.0.0. The upstream OpenCode Infinite plugin declares GPL-3.0-only. Do not copy upstream source or bundle its sidecar into OpenBot until maintainers review the license compatibility and distribution terms. Prefer an explicit integration with a separately installed sidecar while this review is open.
+
+
+## Sidecar manager groundwork
+
+`src/backend/opencode-infinite-sidecar-manager.ts` adds a small lifecycle boundary:
+
+- It adopts an already-running sidecar only after the client validates the bearer token and protocol 2 status.
+- It starts a process only when `INFINITE_SIDECAR` explicitly names an executable path.
+- It records the child process it spawned and only terminates that exact child.
+- It never probes a listener PID, kills a process by port, or calls the sidecar's global `/stop` endpoint.
+- It shares concurrent start calls and waits up to 20 seconds for readiness.
+
+This is groundwork only. The manager is not yet constructed by `AgentService`, is not tied to the managed Effect runtime, and is not exposed through IPC or settings. The default remains no sidecar startup. Automatic discovery of the OpenCode plugin's package directory is not implemented; the upstream plugin's own candidate paths are relative to its package root and must not be guessed from OpenBot's installation directory.
+
+Upstream reference: `plugin/src/sidecar.ts` resolves `INFINITE_SIDECAR`, then package-relative `sidecar/bin`, `sidecar/target/release`, and `sidecar/target/debug` paths. OpenBot currently supports only the explicit executable override until a reliable plugin-root discovery strategy is implemented.
