@@ -1,0 +1,1 @@
+Adds a guarded OpenCode Infinite control client, state-directory/token-path resolution, proxy-environment filtering, and focused unit tests. This is groundwork only; the sidecar is not started and OpenCode ACP traffic is not redirected yet.
