@@ -32,11 +32,11 @@ Continue the OpenCode Infinite integration in this fork. Keep the integration li
 - An explicit opt-in proxy bridge. Only OpenCode ACP child processes receive the stable gateway proxy at `127.0.0.1:18120`.
 - Manual API methods for status, options, mode, auto-route, IP check, clear-burned, and new-IP.
 - Documentation of the integration boundary and license risk.
+- Persisted startup setting file and host-scoped settings UI editor for enable/path are implemented. Saving requires a host restart.
 
 ## Not implemented
 
-- Arbitrary OpenCode plugin-config discovery. The manager supports persisted `sidecarPath`, `INFINITE_SIDECAR`, `INFINITE_INSTALL_DIR`, the upstream installer’s standard and versioned plugin directories on Windows and Unix, and a platform-specific executable lookup on `PATH`; it can also adopt a healthy local instance.
-- Persisted startup setting file and host-scoped settings UI editor for enable/path are implemented. Saving requires a host restart.
+- Exact active plugin-version discovery from OpenCode's effective configuration. The manager checks persisted `sidecarPath`, `INFINITE_SIDECAR`, `INFINITE_INSTALL_DIR`, the upstream install layouts, and `PATH`. Within versioned install roots it tries the newest directory by modification time first; it does not parse the active plugin entry. It can also adopt a healthy local instance.
 - End-to-end verification with a real Infinite sidecar.
 - Confirmed local tests, typecheck, or lint results. Team API E2E coverage has been added but not run.
 
@@ -118,3 +118,10 @@ Read the root `AGENTS.md`, `src/backend/AGENTS.md`, and the two OpenCode Infinit
 - Commit `0708e18` adds support for the upstream Unix updater's `INFINITE_INSTALL_DIR` install-root override. An absolute override is checked before the platform default; relative values are ignored.
 - Commit `c977b3e` trims install-path environment values and uses the home-directory fallback when the platform data variable is empty.
 - Commit `0723752` makes the missing-executable error name `INFINITE_INSTALL_DIR` as well as the executable-path overrides.
+
+
+### Latest progress: final review pass
+- Commit `640ded4` trims explicit sidecar executable overrides before validation, so accidental surrounding whitespace does not invalidate a valid path.
+- The versioned install scan remains a fallback heuristic based on directory modification time. It does not read OpenCode's effective plugin configuration and cannot prove which version is active.
+- Removed the three standalone backend Vitest files because root `AGENTS.md` does not permit standalone Vitest files for this feature. The existing Team API E2E coverage remains in `scripts/team-api-routes-e2e.ts` and has not been run.
+- No typecheck, lint, E2E run, or real-sidecar validation has been performed.
