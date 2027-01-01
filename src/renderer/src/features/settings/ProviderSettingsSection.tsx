@@ -609,6 +609,7 @@ function ProviderSettingsDialogs(props: {
 
 
 export interface OpenCodeInfiniteSettingsApi {
+  settingsAvailable: boolean;
   settings: () => Promise<OpenCodeInfiniteSettings>;
   saveSettings: (settings: OpenCodeInfiniteSettings) => Promise<OpenCodeInfiniteSettings>;
   status: () => Promise<OpenCodeInfiniteSnapshot>;
@@ -629,6 +630,7 @@ function OpenCodeInfiniteSettings(props: { api: OpenCodeInfiniteSettingsApi }) {
   const [error, setError] = createSignal("");
 
   async function loadSettings(): Promise<void> {
+    if (!props.api.settingsAvailable) return;
     try {
       const value = await props.api.settings();
       setSettings(value);
@@ -640,7 +642,7 @@ function OpenCodeInfiniteSettings(props: { api: OpenCodeInfiniteSettingsApi }) {
   }
 
   async function saveSettings(): Promise<void> {
-    if (settingsBusy()) return;
+    if (!props.api.settingsAvailable || settingsBusy()) return;
     setSettingsBusy(true);
     setError("");
     try {
@@ -690,31 +692,33 @@ function OpenCodeInfiniteSettings(props: { api: OpenCodeInfiniteSettingsApi }) {
   return (
     <section class="settings-provider-section">
       <Text>{t("provider.infinite.title")}</Text>
-      <label>
-        <input
-          type="checkbox"
-          checked={settings().enabled}
-          disabled={settingsBusy()}
-          onChange={(event) => setSettings((current) => ({ ...current, enabled: event.currentTarget.checked }))}
-        />
-        <Text>{t("provider.infinite.enabled")}</Text>
-      </label>
-      <label>
-        <Text variant="caption">{t("provider.infinite.sidecarPath")}</Text>
-        <input
-          type="text"
-          value={sidecarPath()}
-          placeholder="C:\\path\\to\\infinite-sidecar.exe"
-          disabled={settingsBusy()}
-          onInput={(event) => setSidecarPath(event.currentTarget.value)}
-        />
-      </label>
-      <div class="settings-provider-actions">
-        <Button type="button" variant="outline" size="sm" disabled={settingsBusy()} onClick={() => void saveSettings()}>
-          {t("provider.infinite.saveSettings")}
-        </Button>
-        <Text tone="muted" variant="caption">{t("provider.infinite.restartRequired")}</Text>
-      </div>
+      <Show when={props.api.settingsAvailable}>
+        <label>
+          <input
+            type="checkbox"
+            checked={settings().enabled}
+            disabled={settingsBusy()}
+            onChange={(event) => setSettings((current) => ({ ...current, enabled: event.currentTarget.checked }))}
+          />
+          <Text>{t("provider.infinite.enabled")}</Text>
+        </label>
+        <label>
+          <Text variant="caption">{t("provider.infinite.sidecarPath")}</Text>
+          <input
+            type="text"
+            value={sidecarPath()}
+            placeholder="C:\\path\\to\\infinite-sidecar.exe"
+            disabled={settingsBusy()}
+            onInput={(event) => setSidecarPath(event.currentTarget.value)}
+          />
+        </label>
+        <div class="settings-provider-actions">
+          <Button type="button" variant="outline" size="sm" disabled={settingsBusy()} onClick={() => void saveSettings()}>
+            {t("provider.infinite.saveSettings")}
+          </Button>
+          <Text tone="muted" variant="caption">{t("provider.infinite.restartRequired")}</Text>
+        </div>
+      </Show>
       <Text tone="muted" variant="caption">
         {snapshot()
           ? t("provider.infinite.summary", {
