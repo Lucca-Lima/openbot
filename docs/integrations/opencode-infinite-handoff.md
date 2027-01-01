@@ -117,3 +117,4 @@ Read the root `AGENTS.md`, `src/backend/AGENTS.md`, and the two OpenCode Infinit
 
 - Commit `0708e18` adds support for the upstream Unix updater's `INFINITE_INSTALL_DIR` install-root override. An absolute override is checked before the platform default; relative values are ignored.
 - Commit `c977b3e` trims install-path environment values and uses the home-directory fallback when the platform data variable is empty.
+- Commit `0723752` makes the missing-executable error name `INFINITE_INSTALL_DIR` as well as the executable-path overrides.
