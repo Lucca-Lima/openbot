@@ -166,23 +166,28 @@ export class OpenCodeInfiniteSidecarManager {
     const installDirectory = windows
       ? join(dataDirectory, "Programs", "opencode-infinite-plugin")
       : join(dataDirectory, "opencode-infinite-plugin");
-    const pluginDirectories = [join(installDirectory, "plugin")];
+    const pluginDirectories: string[] = [];
     try {
       const versionsDirectory = join(installDirectory, "versions");
       const entries = await readdir(versionsDirectory, { withFileTypes: true });
-      const versions = await Promise.all(
-        entries
-          .filter((entry) => entry.isDirectory() && /^\d+\.\d+\.\d+(?:-\d+)?$/u.test(entry.name))
-          .map(async (entry) => {
-            const directory = join(versionsDirectory, entry.name);
-            const info = await stat(directory);
-            return { directory, modifiedAt: info.mtimeMs };
-          }),
-      );
+      const versions: { directory: string; modifiedAt: number }[] = [];
+      for (const entry of entries) {
+        if (!entry.isDirectory() || !/^\\d+\\.\\d+\\.\\d+(?:-\\d+)?$/u.test(entry.name)) continue;
+        const directory = join(versionsDirectory, entry.name);
+        try {
+          const info = await stat(directory);
+          versions.push({ directory, modifiedAt: info.mtimeMs });
+        } catch {
+          continue;
+        }
+      }
       versions.sort((left, right) => right.modifiedAt - left.modifiedAt);
       pluginDirectories.push(...versions.map((version) => join(version.directory, "plugin")));
     } catch {
-      return this.#pluginSidecarCandidates(pluginDirectories, executableName);
+      void 0;
+    }
+    pluginDirectories.push(join(installDirectory, "plugin"));
+    return this.#pluginSidecarCandidates(pluginDirectories, executableName);
     }
     return this.#pluginSidecarCandidates(pluginDirectories, executableName);
   }
