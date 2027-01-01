@@ -1,4 +1,8 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { OpenCodeInfiniteClient } from "./opencode-infinite-client";
 import {
   filterOpenCodeInfiniteProxyEnvironment,
   openCodeInfiniteProxyEnvironment,
@@ -54,5 +58,56 @@ describe("OpenCode Infinite proxy environment", () => {
   it("resolves the documented Windows state directory", () => {
     expect(openCodeInfiniteStateDirectory({ APPDATA: "C:\\Users\\Lucca\\AppData\\Roaming" }, "win32"))
       .toMatch(/[\\\\/]opencode-infinite-plugin$/u);
+  });
+});
+
+describe("OpenCode Infinite control API", () => {
+  async function withClient(run: (client: OpenCodeInfiniteClient) => Promise<void>) {
+    const directory = await mkdtemp(join(tmpdir(), "openbot-infinite-"));
+    const tokenPath = join(directory, "control.token");
+    await writeFile(tokenPath, "a".repeat(64), "utf8");
+    const client = new OpenCodeInfiniteClient({
+      tokenPath,
+      controlUrl: "http://127.0.0.1:18130",
+    });
+    try {
+      await run(client);
+    } finally {
+      vi.unstubAllGlobals();
+      await rm(directory, { recursive: true, force: true });
+    }
+  }
+
+  it("sends the control token and rejects malformed JSON", async () => {
+    await withClient(async (client) => {
+      const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        expect(new Headers(init?.headers).get("authorization")).toBe(`Bearer ${"a".repeat(64)}`);
+        return new Response("{not-json", { status: 200 });
+      });
+      vi.stubGlobal("fetch", fetchMock);
+
+      await expect(client.getStatus()).rejects.toThrow("invalid JSON");
+      expect(fetchMock).toHaveBeenCalledOnce();
+    });
+  });
+
+  it("rejects JSON responses that are not objects", async () => {
+    await withClient(async (client) => {
+      vi.stubGlobal("fetch", vi.fn(async () => new Response("[]", { status: 200 })));
+      await expect(client.getStatus()).rejects.toThrow("unexpected response");
+    });
+  });
+
+  it("returns a concise error for non-success HTTP responses", async () => {
+    await withClient(async (client) => {
+      vi.stubGlobal("fetch", vi.fn(async () => new Response("unauthorized", { status: 401 })));
+      await expect(client.getStatus()).rejects.toThrow("HTTP 401");
+    });
+  });
+
+  it("rejects control URLs that are not loopback HTTP", async () => {
+    expect(
+      () => new OpenCodeInfiniteClient({ controlUrl: "https://example.com", tokenPath: "unused" }),
+    ).toThrow("loopback URL");
   });
 });
