@@ -15,29 +15,30 @@ const DEFAULT_SETTINGS: OpenCodeInfiniteSettings = {
 
 export function readOpenCodeInfiniteSettings(userDataPath: string): OpenCodeInfiniteSettings {
   try {
-    const parsed: unknown = JSON.parse(readFileSync(join(userDataPath, OPENCODE_INFINITE_SETTINGS_FILE), "utf8"));
-    if (
-      typeof parsed !== "object" ||
-      parsed === null ||
-      !("version" in parsed) ||
-      parsed.version !== 1 ||
-      !("settings" in parsed) ||
-      typeof parsed.settings !== "object" ||
-      parsed.settings === null
-    ) return DEFAULT_SETTINGS;
-
-    const settings = parsed.settings as Record<string, unknown>;
-    if (typeof settings.enabled !== "boolean") return DEFAULT_SETTINGS;
-    const sidecarPath =
-      settings.sidecarPath === null || settings.sidecarPath === undefined
-        ? null
-        : typeof settings.sidecarPath === "string" && settings.sidecarPath.trim()
-          ? settings.sidecarPath.trim()
-          : null;
-    if (sidecarPath !== null && !isAbsolute(sidecarPath)) return DEFAULT_SETTINGS;
-
-    return { enabled: settings.enabled, sidecarPath };
+    return decodeOpenCodeInfiniteSettings(JSON.parse(readFileSync(join(userDataPath, OPENCODE_INFINITE_SETTINGS_FILE), "utf8")));
   } catch {
     return DEFAULT_SETTINGS;
   }
+}
+
+export function decodeOpenCodeInfiniteSettings(value: unknown): OpenCodeInfiniteSettings {
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    !("version" in value) ||
+    value.version !== 1 ||
+    !("settings" in value) ||
+    typeof value.settings !== "object" ||
+    value.settings === null
+  ) return DEFAULT_SETTINGS;
+  const settings = value.settings as Record<string, unknown>;
+  if (typeof settings.enabled !== "boolean") return DEFAULT_SETTINGS;
+  const sidecarPath =
+    settings.sidecarPath === null || settings.sidecarPath === undefined
+      ? null
+      : typeof settings.sidecarPath === "string" && settings.sidecarPath.trim()
+        ? settings.sidecarPath.trim()
+        : null;
+  if (sidecarPath !== null && !isAbsolute(sidecarPath)) return DEFAULT_SETTINGS;
+  return { enabled: settings.enabled, sidecarPath };
 }
