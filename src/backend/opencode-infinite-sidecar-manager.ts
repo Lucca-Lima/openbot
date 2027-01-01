@@ -1,4 +1,4 @@
-import { access, stat } from "node:fs/promises";
+import { access, readdir, stat } from "node:fs/promises";
 import { constants as fsConstants } from "node:fs";
 import { delimiter, isAbsolute, join, resolve } from "node:path";
 import { spawn, type ChildProcess } from "node:child_process";
@@ -138,7 +138,7 @@ export class OpenCodeInfiniteSidecarManager {
 
     const executableName = process.platform === "win32" ? "infinite-sidecar.exe" : "infinite-sidecar";
     const candidates = [
-      ...this.#installedPluginBinaryCandidates(executableName),
+      ...(await this.#installedPluginBinaryCandidates(executableName)),
       ...(process.env.PATH ?? "").split(delimiter).filter(Boolean).map((directory) => resolve(directory, executableName)),
     ];
     for (const candidate of candidates) {
@@ -157,7 +157,7 @@ export class OpenCodeInfiniteSidecarManager {
     );
   }
 
-  #installedPluginBinaryCandidates(executableName: string): string[] {
+  async #installedPluginBinaryCandidates(executableName: string): Promise<string[]> {
     const windows = process.platform === "win32";
     const dataDirectory = windows
       ? process.env.LOCALAPPDATA ?? process.env.USERPROFILE
@@ -166,11 +166,33 @@ export class OpenCodeInfiniteSidecarManager {
     const installDirectory = windows
       ? join(dataDirectory, "Programs", "opencode-infinite-plugin")
       : join(dataDirectory, "opencode-infinite-plugin");
-    return [
-      join(installDirectory, "plugin", "sidecar", "bin", executableName),
-      join(installDirectory, "plugin", "sidecar", "target", "release", executableName),
-      join(installDirectory, "plugin", "sidecar", "target", "debug", executableName),
-    ];
+    const pluginDirectories = [join(installDirectory, "plugin")];
+    try {
+      const versionsDirectory = join(installDirectory, "versions");
+      const entries = await readdir(versionsDirectory, { withFileTypes: true });
+      const versions = await Promise.all(
+        entries
+          .filter((entry) => entry.isDirectory() && /^\\d+\\.\\d+\\.\\d+(?:-\\d+)?$/u.test(entry.name))
+          .map(async (entry) => {
+            const directory = join(versionsDirectory, entry.name);
+            const info = await stat(directory);
+            return { directory, modifiedAt: info.mtimeMs };
+          }),
+      );
+      versions.sort((left, right) => right.modifiedAt - left.modifiedAt);
+      pluginDirectories.push(...versions.map((version) => join(version.directory, "plugin")));
+    } catch {
+      return this.#pluginSidecarCandidates(pluginDirectories, executableName);
+    }
+    return this.#pluginSidecarCandidates(pluginDirectories, executableName);
+  }
+
+  #pluginSidecarCandidates(pluginDirectories: readonly string[], executableName: string): string[] {
+    return pluginDirectories.flatMap((pluginDirectory) => [
+      join(pluginDirectory, "sidecar", "bin", executableName),
+      join(pluginDirectory, "sidecar", "target", "release", executableName),
+      join(pluginDirectory, "sidecar", "target", "debug", executableName),
+    ]);
   }
   }
 
