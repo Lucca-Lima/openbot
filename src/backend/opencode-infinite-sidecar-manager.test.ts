@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { OpenCodeInfiniteClient } from "./opencode-infinite-client";
 import { OpenCodeInfiniteSidecarManager } from "./opencode-infinite-sidecar-manager";
 
@@ -77,5 +77,23 @@ describe("OpenCodeInfiniteSidecarManager", () => {
 
     await expect(starting).resolves.toEqual({ kind: "stopped" });
   });
+
+  it("does not execute a control action after shutdown starts during health check", async () => {
+    const health = deferred<boolean>();
+    const rotate = vi.fn(async () => ({ ok: true }));
+    const client = {
+      isHealthy: () => health.promise,
+      rotate,
+    } as unknown as OpenCodeInfiniteClient;
+    const manager = new OpenCodeInfiniteSidecarManager({ client });
+
+    const rotating = Effect.runPromise(manager.rotate());
+    Effect.runSync(manager.stop());
+    health.resolve(true);
+
+    await expect(rotating).rejects.toThrow("shutting down");
+    expect(rotate).not.toHaveBeenCalled();
+  });
+
 
 });
