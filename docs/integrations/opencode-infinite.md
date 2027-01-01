@@ -119,6 +119,9 @@ The sidecar manager exposes authenticated Effect operations for status/options a
 
 ## Shutdown hardening update
 
-The shutdown path now snapshots active provider clients and releases profile-client tracking before other shutdown work begins. It adds clients returned by provider disposal, stops the combined set in the normal path, and clears the fallback set only after those stop attempts. If an earlier shutdown step fails, the `finally` path retries stopping the captured clients before stopping the owned sidecar and restoring the inherited proxy opt-in. This preserves the proxy for ACP clients until cleanup has been attempted.
+The shutdown path now snapshots active provider clients and releases profile-client tracking before other shutdown work begins. It adds clients returned by provider disposal, stops the combined set in the normal path, and clears the fallback set only after those stop attempts. If an earlier shutdown step fails, the `finally` path retries stopping the captured clients before stopping the owned sidecar. The inherited proxy opt-in is restored in a finalizer even if sidecar shutdown fails. This preserves the proxy for ACP clients until cleanup has been attempted.
 
 The change is committed on `feature/openbot-infinite` as `1429c20`. Follow-up documentation and repository-style cleanup are in `1f57e65` and `8a1035c`. No tests, typecheck, lint, or real-sidecar validation have been run.
+
+
+Sidecar-stop failure handling: the environment restoration now runs in an Effect finalizer, so a failed sidecar stop cannot leave the process-wide proxy opt-in changed.
