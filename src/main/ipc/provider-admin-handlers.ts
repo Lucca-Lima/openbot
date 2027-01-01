@@ -18,6 +18,7 @@ import {
   decodeProviderRuntimeSnapshot,
   decodeProviderRuntimeSnapshotV8,
   decodeOpenCodeInfiniteActionResult,
+  decodeOpenCodeInfiniteSettings,
   decodeOpenCodeInfiniteSnapshot,
   decodeSignInRelayFlow,
   decodeUnreadableCustomProviders,
@@ -197,6 +198,15 @@ import { readRemoteAgentStatus } from "./remote-agent-status";
 import { scopedHandler, scopedQueryHandler } from "./scoped-handler";
 import { isObject, requireString } from "./validation";
 
+function parseInfiniteSettings(value: unknown): { enabled: boolean; sidecarPath: string | null } {
+  if (
+    !isDynamicRecord(value) ||
+    typeof value.enabled !== "boolean" ||
+    (value.sidecarPath !== null && (!isString(value.sidecarPath) || value.sidecarPath.length > 4096))
+  ) throw new Error("Invalid OpenCode Infinite settings.");
+  return { enabled: value.enabled, sidecarPath: value.sidecarPath };
+}
+
 function parseInfiniteMode(value: unknown): OpenCodeInfiniteMode {
   if (!isOneOf(OPENCODE_INFINITE_MODES, value)) throw new Error("Invalid OpenCode Infinite mode.");
   return value;
@@ -225,6 +235,8 @@ interface ProviderAdminIpcDependencies {
     | "changeProviderCredential"
     | "clearProviderCredential"
     | "signInCodexWithApiKey"
+    | "openCodeInfiniteSettings"
+    | "openCodeInfiniteSaveSettings"
     | "openCodeInfiniteSnapshot"
     | "openCodeInfiniteRotate"
     | "openCodeInfiniteCheckIp"
@@ -722,6 +734,16 @@ export function providerAdminIpcHandlers({
             ),
           ),
         remote: (provider, serverId) => remoteChange(serverId, keyRoutes(serverId).apiKeyClear, { provider }),
+      }),
+      openCodeInfiniteSettings: scopedQueryHandler({
+        local: () => decodeOpenCodeInfiniteSettings(service.openCodeInfiniteSettings()),
+        remote: (serverId) =>
+          infinitePost(serverId, OPENCODE_INFINITE_ROUTES.settings, decodeOpenCodeInfiniteSettings, {}),
+      }),
+      openCodeInfiniteSaveSettings: scopedHandler(parseInfiniteSettings, {
+        local: (settings) => runCauseEffect(service.openCodeInfiniteSaveSettings(settings)),
+        remote: (settings, serverId) =>
+          infinitePost(serverId, OPENCODE_INFINITE_ROUTES.saveSettings, decodeOpenCodeInfiniteSettings, settings),
       }),
       openCodeInfiniteStatus: scopedQueryHandler({
         local: async () => {
