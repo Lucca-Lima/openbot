@@ -631,6 +631,7 @@ import type {
   WhatsAppSenderInput,
 } from "./ipc-messaging";
 import type { ProviderModelVisibility, ProviderModelVisibilityChange } from "./ipc-model-visibility";
+import type { OpenCodeInfiniteActionResult, OpenCodeInfiniteSnapshot } from "./ipc-provider-admin";
 import type {
   NearAgentsInput,
   NearAllowPaymentInput,
@@ -1520,6 +1521,12 @@ export const IPC_ENDPOINTS = {
     setApiKey: scopedRequest<SetProviderApiKeyInput, AgentStatus, "required">()("provider-admin:set-api-key"),
     clearApiKey: scopedRequest<AgentProviderId, AgentStatus, "required">()("provider-admin:clear-api-key"),
     getRuntimes: scopedQuery<ProviderRuntimeSnapshot, "required">()("provider-admin:get-runtimes"),
+    openCodeInfiniteStatus: scopedQuery<OpenCodeInfiniteSnapshot, "required">()("provider-admin:open-code-infinite-status"),
+    openCodeInfiniteRotate: scopedQuery<OpenCodeInfiniteActionResult, "required">()("provider-admin:open-code-infinite-rotate"),
+    openCodeInfiniteCheckIp: scopedQuery<OpenCodeInfiniteActionResult, "required">()("provider-admin:open-code-infinite-check-ip"),
+    openCodeInfiniteClearBurned: scopedQuery<OpenCodeInfiniteActionResult, "required">()("provider-admin:open-code-infinite-clear-burned"),
+    openCodeInfiniteSetMode: scopedRequest<import("./team-protocol/opencode-infinite-v10").OpenCodeInfiniteMode, OpenCodeInfiniteActionResult, "required">()("provider-admin:open-code-infinite-set-mode"),
+    openCodeInfiniteSetAutoRoute: scopedRequest<boolean, OpenCodeInfiniteActionResult, "required">()("provider-admin:open-code-infinite-set-auto-route"),
     downloadRuntime: scopedRequest<DownloadableProviderId, ProviderRuntimeSnapshot, "required">()(
       "provider-admin:download-runtime",
     ),
