@@ -55,3 +55,12 @@ The sidecar lifecycle is not yet managed by OpenBot: this bridge requires the us
 4. Verify that OpenBot's generated `OPENCODE_CONFIG_CONTENT` and plugin URLs remain unchanged.
 5. With an ACP process already running, rotate the gateway route and verify that the process continues using the new route.
 6. Verify that disabling the integration restores the original environment and direct behaviour.
+
+
+## Control client surface
+
+The backend client now exposes authenticated, loopback-only calls for reading and updating
+sidecar options, checking the current IP, clearing burned entries, changing routing mode,
+toggling automatic routing, and requesting a new IP. Option updates are sent as JSON.
+These methods are groundwork for a future OpenBot settings panel; they do not imply that
+the sidecar is started, stopped, or managed by OpenBot yet.
