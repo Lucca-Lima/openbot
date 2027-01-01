@@ -9,7 +9,7 @@ This document records the current integration state. The proxy bridge and sideca
 - Support the OpenCode provider only.
 - Keep OpenBot's ACP process and OpenCode configuration ownership unchanged.
 - Use one sidecar/gateway per OpenBot backend, not one per ACP agent.
-- Inject the gateway proxy environment only into OpenCode provider processes, including profile generation.
+- Inject the gateway proxy environment only into OpenCode ACP session processes only.
 - Keep route changes behind a stable local gateway so existing ACP processes do not need to be restarted.
 - Expose manual connection controls first. Automatic free-limit recovery and session resume are out of scope.
 
@@ -43,7 +43,7 @@ Source contract: OpenCode Infinite `plugin/README.md`, `plugin/src/sidecar.ts`, 
 
 ## OpenBot integration points
 
-The OpenCode provider driver already creates ACP clients with an `extraEnv` callback. The integration reads its opt-in setting from `openbot-opencode-infinite-v1.json` in OpenBot's user-data directory. Set `enabled` to `true` and provide an absolute `sidecarPath`; restart OpenBot. If `sidecarPath` is `null`, the manager may use `INFINITE_SIDECAR` as an environment fallback. Only OpenCode provider processes receive HTTP(S)/ALL proxy values targeting `127.0.0.1:18120`, including OpenCode profile generation; non-OpenCode providers are untouched. Existing `NO_PROXY` entries are preserved and loopback is always bypassed.
+The OpenCode provider driver already creates ACP clients with an `extraEnv` callback. The integration reads its opt-in setting from `openbot-opencode-infinite-v1.json` in OpenBot's user-data directory. Set `enabled` to `true` and provide an absolute `sidecarPath`; restart OpenBot. If `sidecarPath` is `null`, the manager may use `INFINITE_SIDECAR` as an environment fallback. Only OpenCode provider processes receive HTTP(S)/ALL proxy values targeting `127.0.0.1:18120`, ; OpenCode profile generation and non-OpenCode providers are untouched. Existing `NO_PROXY` entries are preserved and loopback is always bypassed.
 
 Example file content:
 
@@ -83,7 +83,7 @@ when the opt-in flag is enabled, and stops only a child it owns after provider c
 ## Current implementation state
 
 - `src/backend/opencode-infinite-client.ts` resolves the state directory and token path, validates loopback control URLs, authenticates local API requests, checks protocol version 2, filters proxy variables, and exposes manual control methods.
-- `src/backend/provider-drivers.ts` injects the opt-in proxy environment into OpenCode ACP sessions and OpenCode profile generation only.
+- `src/backend/provider-drivers.ts` injects the opt-in proxy environment into OpenCode ACP sessions only.
 - The client exposes status, options read/update, IP check, clear-burned, auto-route, mode selection, and new-IP operations.
 - `src/backend/opencode-infinite-sidecar-manager.ts` adopts a healthy protocol-2 sidecar or starts the explicitly configured executable; it never kills unknown processes.
 - `AgentService` starts the manager before provider startup. Shutdown captures active provider/profile clients and attempts to stop them before sidecar cleanup, including when an earlier shutdown operation fails.
@@ -125,3 +125,6 @@ The change is committed on `feature/openbot-infinite` as `1429c20`. Follow-up do
 
 
 Sidecar-stop failure handling: the environment restoration now runs in an Effect finalizer, so a failed sidecar stop cannot leave the process-wide proxy opt-in changed.
+
+
+Profile-generation isolation: OpenCode profile-generation ACP processes do not receive the Infinite proxy variables. The proxy bridge is limited to normal OpenCode ACP sessions.
