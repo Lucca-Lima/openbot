@@ -95,11 +95,12 @@ export class OpenCodeInfiniteSidecarManager {
       if (spawnError) {
         throw new Error(`OpenCode Infinite sidecar failed to start: ${spawnError.message}`);
       }
-      if (await this.#client.isHealthy()) {
-        if (this.#stopped) {
-          this.#stopOwnedChild(child);
-          return { kind: "stopped" };
-        }
+      const healthy = await this.#client.isHealthy();
+      if (this.#stopped) {
+        this.#stopOwnedChild(child);
+        return { kind: "stopped" };
+      }
+      if (healthy) {
         if (this.#child !== child) {
           throw new Error("OpenCode Infinite sidecar exited while its control API was becoming healthy.");
         }
