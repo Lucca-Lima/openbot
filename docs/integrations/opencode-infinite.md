@@ -57,7 +57,7 @@ Example file content:
 }
 ```
 
-When enabled, `AgentService.initialize` starts or adopts the sidecar before provider startup. On shutdown, OpenBot stops provider clients first, then terminates only the child process it spawned; an adopted sidecar is left running. If startup cannot produce a healthy protocol-2 sidecar, initialization fails before providers start. The settings panel exposes runtime controls and a host-scoped editor for the persisted enable flag and executable path. Saving startup settings requires a host restart.
+When enabled, `AgentService.initialize` starts or adopts the sidecar before provider startup. On shutdown, OpenBot stops provider clients first, then sends `SIGTERM` only to the child process it spawned; if it remains alive after 1.5 seconds, OpenBot escalates to `SIGKILL`. An adopted sidecar is left running, and the escalation timer is cancelled when the owned child exits. If startup cannot produce a healthy protocol-2 sidecar, initialization fails before providers start. The settings panel exposes runtime controls and a host-scoped editor for the persisted enable flag and executable path. Saving startup settings requires a host restart.
 
 ## Validation plan
 
