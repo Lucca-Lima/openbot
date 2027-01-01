@@ -54,7 +54,8 @@ When the opt-in variable is enabled, `AgentService.initialize` starts or adopts 
 3. Verify that only OpenCode ACP children receive the gateway proxy variables.
 4. Verify that OpenBot's generated `OPENCODE_CONFIG_CONTENT` and plugin URLs remain unchanged.
 5. With an ACP process already running, rotate the gateway route and verify that the process continues using the new route.
-6. Verify that disabling the integration restores the original environment and direct behaviour.\n7. Run `scripts/team-api-routes-e2e.ts` and focused IPC/renderer checks when a local worktree is available.
+6. Verify that disabling the integration restores the original environment and direct behaviour.
+7. Run `scripts/team-api-routes-e2e.ts` and focused IPC/renderer checks when a local worktree is available.
 
 
 ## Control client surface
@@ -72,8 +73,10 @@ when the opt-in flag is enabled, and stops only a child it owns after provider c
 - `src/backend/opencode-infinite-client.ts` resolves the state directory and token path, validates loopback control URLs, authenticates local API requests, checks protocol version 2, filters proxy variables, and exposes manual control methods.
 - `src/backend/provider-drivers.ts` injects the opt-in proxy environment into the OpenCode ACP child process only.
 - The client exposes status, options read/update, IP check, clear-burned, auto-route, mode selection, and new-IP operations.
-- `src/backend/opencode-infinite-sidecar-manager.ts` adopts a healthy protocol-2 sidecar or starts the explicitly configured executable; it never kills unknown processes.\n- `AgentService` starts the manager before provider startup and stops an owned child after provider clients shut down, only when the opt-in variable is enabled.
-- Desktop IPC endpoints validate all renderer inputs. Joined-server requests use the `opencode-infinite-control` V10 capability and execute on the host.\n- No persisted setting or renderer controls exist yet.
+- `src/backend/opencode-infinite-sidecar-manager.ts` adopts a healthy protocol-2 sidecar or starts the explicitly configured executable; it never kills unknown processes.
+- `AgentService` starts the manager before provider startup and stops an owned child after provider clients shut down, only when the opt-in variable is enabled.
+- Desktop IPC endpoints validate renderer inputs. Joined-server requests use the `opencode-infinite-control` V10 capability and execute on the selected host.
+- No persisted setting or renderer controls exist yet.
 - Do not claim that tests pass. No local test or typecheck run has been confirmed for this branch.
 
 ## License and distribution
