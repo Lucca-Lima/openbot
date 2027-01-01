@@ -11442,6 +11442,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   readonly stop = Effect.fn("AgentService.stop")(function* (this: AgentService) {
     if (this.#initialized) this.saveUnfinishedWork();
+    // Snapshot active clients before any shutdown step can fail. The sidecar must
+    // remain alive until every ACP client using its proxy has been stopped.
+    const clientsToStop = new Set([...this.#providers.runningClients(), ...this.#profileClients.release()]);
     try {
       this.#stopping = true;
       this.#runners?.detach();
@@ -11468,7 +11471,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       this.#attention.clearBrowserTakeovers();
       this.#attention.clearApprovals();
       yield* this.#openCodeHost.toolLists.stop();
-      const clients = [...(yield* this.#providers.dispose()), ...this.#profileClients.release()];
+      for (const client of yield* this.#providers.dispose()) clientsToStop.add(client);
+      const clients = [...clientsToStop];
       for (const client of clients) client.markTurnsStoppedForShutdown?.();
       for (const [agentId, snapshot] of this.#conversation.activeSnapshots()) {
         if (!snapshot.activeTurnId) continue;
@@ -11489,6 +11493,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         concurrency: "unbounded",
         discard: true,
       });
+      clientsToStop.clear();
       this.#tasks.dispose();
       yield* this.#warmGenerations.dispose();
       yield* this.#openCodeHost.close();
@@ -11504,8 +11509,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       this.#scope = Scope.makeUnsafe();
       this.#providers.markStopped();
     } finally {
-      // Always release the sidecar and restore the inherited opt-in, even if
-      // another shutdown step fails before normal provider cleanup completes.
+      // If an earlier shutdown step failed, stop the captured clients before
+      // releasing the proxy they may still be using.
+      yield* Effect.forEach(
+        [...clientsToStop],
+        (client) => client.stop().pipe(Effect.catch(() => Effect.void)),
+        { concurrency: "unbounded", discard: true },
+      );
+      // Always release the sidecar and restore the inherited opt-in.
       yield* (this.#infiniteSidecar?.stop() ?? Effect.void);
       this.#infiniteSidecar = null;
       if (this.#previousInfiniteProxySetting === undefined) delete process.env.OPENBOT_OPENCODE_INFINITE_PROXY;
