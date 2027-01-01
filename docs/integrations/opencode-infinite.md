@@ -57,7 +57,7 @@ Example file content:
 }
 ```
 
-When enabled, `AgentService.initialize` starts or adopts the sidecar before provider startup. On shutdown, OpenBot stops provider clients first, then terminates only the child process it spawned; an adopted sidecar is left running. If startup cannot produce a healthy protocol-2 sidecar, initialization fails before providers start. The settings panel exposes runtime controls; editing the persisted enable/path setting in the UI is not implemented yet.
+When enabled, `AgentService.initialize` starts or adopts the sidecar before provider startup. On shutdown, OpenBot stops provider clients first, then terminates only the child process it spawned; an adopted sidecar is left running. If startup cannot produce a healthy protocol-2 sidecar, initialization fails before providers start. The settings panel exposes runtime controls and a host-scoped editor for the persisted enable flag and executable path. Saving startup settings requires a host restart.
 
 ## Validation plan
 
@@ -90,7 +90,7 @@ when the opt-in flag is enabled, and stops only a child it owns after provider c
 - Desktop IPC endpoints validate renderer inputs. Joined-server requests use the `opencode-infinite-control` V10 capability and execute on the selected host.
 - Renderer server-capability checks now recognise `opencode-infinite-control`, allowing the settings surface to gate controls by the selected host's advertised capability.
 - The web provider-admin adapter now exposes typed Team API calls for Infinite status, rotate, IP check, clear burned accounts, mode selection, and auto-route control, scoped to the selected remote server.
-- Runtime controls exist in the renderer. The persisted startup setting is read from `openbot-opencode-infinite-v1.json`; there is not yet a UI editor for its enable flag or executable path.
+- The renderer settings panel reads and saves the persisted enable flag and absolute executable path through scoped IPC and additive Team API V10 routes. Changes take effect after the host restarts.
 - Do not claim that tests pass. No local test or typecheck run has been confirmed for this branch.
 
 ## License and distribution
@@ -114,4 +114,4 @@ The manager is constructed by `AgentService` only when the persisted `enabled` f
 Upstream reference: `plugin/src/sidecar.ts` resolves `INFINITE_SIDECAR`, then package-relative `sidecar/bin`, `sidecar/target/release`, and `sidecar/target/debug` paths. OpenBot currently supports only the explicit executable override until a reliable plugin-root discovery strategy is implemented.
 
 
-The sidecar manager exposes authenticated Effect operations for status/options and manual actions. `AgentService`, desktop IPC, and the V10 Team API expose the supported controls. The IPC and host route return only the status fields needed by the UI; the raw options object, gate URL, and control token are not sent to the renderer. The provider settings panel is wired to the server-scoped provider-admin API. A persisted opt-in setting is now read from the OpenBot user-data file. A UI editor for `enabled` and `sidecarPath` remains pending.
+The sidecar manager exposes authenticated Effect operations for status/options and manual actions. `AgentService`, desktop IPC, and the V10 Team API expose the supported controls. The IPC and host route return only the status fields needed by the UI; the raw options object, gate URL, and control token are not sent to the renderer. The provider settings panel is wired to the server-scoped provider-admin API. A persisted opt-in setting is now read from the OpenBot user-data file. The renderer can edit `enabled` and `sidecarPath`; restart the host after saving.
