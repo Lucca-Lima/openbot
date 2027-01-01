@@ -211,12 +211,6 @@ export class OpenCodeInfiniteSidecarManager {
     // Clear ownership before signalling so concurrent shutdown paths cannot
     // signal the same child twice or mistake it for a live managed sidecar.
     this.#child = null;
-    try {
-      child.kill("SIGTERM");
-    } catch {
-      return;
-    }
-
     // Some sidecars or wrapper processes may not honour SIGTERM. Escalate only
     // against the exact child spawned by this manager, never an adopted process.
     const escalation = setTimeout(() => {
@@ -227,6 +221,14 @@ export class OpenCodeInfiniteSidecarManager {
         // The process may have exited between the state check and kill().
       }
     }, this.#stopGracePeriodMs);
+    child.once("exit", () => clearTimeout(escalation));
+    child.once("close", () => clearTimeout(escalation));
     escalation.unref?.();
+
+    try {
+      child.kill("SIGTERM");
+    } catch {
+      // Keep the escalation armed if graceful termination itself fails.
+    }
   }
 }
