@@ -681,6 +681,7 @@ import { isAnswer, MessagingThreads, PLATFORM_NAMES, toMessagingThreadFailed } f
 import type { NearWallet } from "./near-wallet";
 import type { CustomProviderConfig } from "./opencode-config";
 import { OpenCodeHost } from "./opencode-host";
+import { OpenCodeInfiniteSidecarManager } from "./opencode-infinite-sidecar-manager";
 import type { PasswordVault } from "./password-vault";
 import { startsOwnSandbox, workspaceOnlyRefusedText, workspaceOnlyUnavailable } from "./process-confinement";
 import {
@@ -1147,6 +1148,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #gameBuild: AgentServiceOptions["gameBuild"];
   readonly #clearPictureBackground: AgentServiceOptions["clearPictureBackground"];
   readonly #providers: ProviderRuntime;
+  #infiniteSidecar: OpenCodeInfiniteSidecarManager | null = null;
   readonly #startingPausedBackups = new Set<AgentProvider>();
   readonly #pausedBackupRequests = new Map<string, ReadonlySet<string>>();
   readonly #providerUseChanges = Semaphore.makeUnsafe(1);
@@ -10264,6 +10266,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (options.beforeProviderStart) yield* options.beforeProviderStart;
     if (this.#stopping) return;
     Effect.runFork(this.#watchRunnerRuns().pipe(Effect.forkIn(this.#scope)));
+    if (process.env.OPENBOT_OPENCODE_INFINITE_PROXY === "1") {
+      this.#infiniteSidecar = new OpenCodeInfiniteSidecarManager();
+      yield* lifecycleStep("start OpenCode Infinite sidecar", () => this.#infiniteSidecar!.start());
+    }
     const openCodeStartsLate = this.#providers.startsLate("opencode");
     const starting = yield* this.#providers
       .start()
@@ -11168,6 +11174,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly stop = Effect.fn("AgentService.stop")(function* (this: AgentService) {
     if (this.#initialized) this.saveUnfinishedWork();
     this.#stopping = true;
+    yield* this.#infiniteSidecar?.stop() ?? Effect.void;
+    this.#infiniteSidecar = null;
     this.#runners?.detach();
     yield* this.stopMeet();
     yield* this.#memoryReview.dispose();
