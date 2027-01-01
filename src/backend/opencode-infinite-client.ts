@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 
 const DEFAULT_CONTROL_URL = "http://127.0.0.1:18130";
 const PROXY_ENV_NAMES = new Set([
@@ -11,27 +12,7 @@ const PROXY_ENV_NAMES = new Set([
   "NO_PROXY",
   "no_proxy",
 ]);
-
 const LOCAL_NO_PROXY = ["localhost", "127.0.0.1", "::1"];
-
-export type OpenCodeInfiniteMode =
-  | "AUTO" | "WARP" | "TOR" | "PROXY" | "SOCKS" | "MULLVAD"
-  | "WINDSCRIBE" | "PSIPHON" | "LANTERN" | "URNETWORK" | "NONE";
-
-export interface OpenCodeInfiniteStatus {
-  readonly ok: boolean;
-  readonly mode: OpenCodeInfiniteMode | string;
-  readonly active: string;
-  readonly proxy: string | null;
-  readonly ip: string;
-  readonly burned: number;
-  readonly rotating: boolean;
-  readonly recovering: boolean;
-  readonly gate: string;
-  readonly control: string;
-  readonly controlProtocol: number;
-  readonly message: string;
-}
 
 export type OpenCodeInfiniteMode =
   | "AUTO"
@@ -55,6 +36,32 @@ export interface OpenCodeInfiniteStatus {
   readonly recovering: boolean;
   readonly gate: string;
   readonly controlProtocol: number;
+}
+
+export interface OpenCodeInfiniteActionResult {
+  readonly ok: boolean;
+  readonly message?: string;
+  readonly mode?: string;
+  readonly ip?: string;
+  readonly proxy?: string;
+}
+
+/** Resolve the state directory using the same precedence as the Infinite plugin. */
+export function openCodeInfiniteStateDirectory(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+  platform: NodeJS.Platform = process.platform,
+): string {
+  if (env.INFINITE_STATE_DIR !== undefined) return env.INFINITE_STATE_DIR;
+  if (platform === "win32") return join(env.APPDATA || ".", "opencode-infinite-plugin");
+  const configHome = env.XDG_CONFIG_HOME || (env.HOME ? join(env.HOME, ".config") : ".");
+  return join(configHome, "opencode-infinite-plugin");
+}
+
+export function openCodeInfiniteTokenPath(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+  platform: NodeJS.Platform = process.platform,
+): string {
+  return join(openCodeInfiniteStateDirectory(env, platform), "control.token");
 }
 
 function isLoopbackHostname(hostname: string): boolean {
@@ -90,11 +97,9 @@ export function filterOpenCodeInfiniteProxyEnvironment(
   }
   for (const host of LOCAL_NO_PROXY) noProxy.add(host);
 
-  if (noProxy.size > 0) {
-    const value = [...noProxy].join(",");
-    result.NO_PROXY = value;
-    result.no_proxy = value;
-  }
+  const merged = [...noProxy].join(",");
+  result.NO_PROXY = merged;
+  result.no_proxy = merged;
   return result;
 }
 
@@ -102,20 +107,21 @@ export class OpenCodeInfiniteClient {
   readonly #baseUrl: URL;
   readonly #tokenPath: string;
 
-  constructor(options: { readonly tokenPath: string; readonly controlUrl?: string }) {
+  constructor(options: { readonly tokenPath?: string; readonly controlUrl?: string } = {}) {
     this.#baseUrl = controlUrl(options.controlUrl);
-    this.#tokenPath = options.tokenPath;
+    this.#tokenPath = options.tokenPath ?? openCodeInfiniteTokenPath();
   }
 
   async #request<T>(path: string, method: "GET" | "POST" = "GET"): Promise<T> {
     const token = (await readFile(this.#tokenPath, "utf8")).trim();
-    if (!/^[0-9a-f]{64}$/.test(token)) {
+    if (!/^[0-9a-f]{64}$/u.test(token)) {
       throw new Error("OpenCode Infinite control token is missing or malformed.");
     }
 
     const url = new URL(path, this.#baseUrl);
-    if (url.origin !== this.#baseUrl.origin) throw new Error("Invalid OpenCode Infinite API path.");
-
+    if (url.origin !== this.#baseUrl.origin || !url.pathname.startsWith("/")) {
+      throw new Error("Invalid OpenCode Infinite API path.");
+    }
     const response = await fetch(url, {
       method,
       headers: { authorization: `Bearer ${token}`, accept: "application/json" },
@@ -131,20 +137,21 @@ export class OpenCodeInfiniteClient {
     return this.#request("/status");
   }
 
-  getStatus(): Promise<OpenCodeInfiniteStatus> {
-    return this.#request("/status");
+  async isHealthy(): Promise<boolean> {
+    try {
+      const status = await this.getStatus();
+      return status.ok === true && status.controlProtocol === 2;
+    } catch {
+      return false;
+    }
   }
 
-  setMode(mode: OpenCodeInfiniteMode): Promise<{ readonly ok: boolean; readonly mode?: string; readonly message?: string }> {
+  setMode(mode: OpenCodeInfiniteMode): Promise<OpenCodeInfiniteActionResult> {
     return this.#request(`/mode?mode=${encodeURIComponent(mode)}`, "POST");
   }
 
-  rotate(): Promise<{ readonly ok: boolean; readonly ip?: string; readonly proxy?: string; readonly message?: string }> {
+  rotate(): Promise<OpenCodeInfiniteActionResult> {
     return this.#request("/new-ip", "POST");
-  }
-
-  stop(): Promise<{ readonly ok: boolean; readonly message?: string }> {
-    return this.#request("/stop", "POST");
   }
 
   async getProxyEnvironment(
@@ -152,16 +159,5 @@ export class OpenCodeInfiniteClient {
   ): Promise<Record<string, string>> {
     const serviceEnvironment = await this.#request<Record<string, unknown>>("/env");
     return filterOpenCodeInfiniteProxyEnvironment(serviceEnvironment, inherited);
-  }
-
-  setMode(mode: OpenCodeInfiniteMode): Promise<{ readonly ok: boolean; readonly mode?: string }> {
-    return this.#request(`/mode?mode=${encodeURIComponent(mode)}`, "POST");
-  }
-
-  rotate(attempts = 5): Promise<{ readonly ok: boolean; readonly ip?: string; readonly mode?: string }> {
-    if (!Number.isInteger(attempts) || attempts < 1 || attempts > 20) {
-      throw new Error("Rotation attempts must be an integer between 1 and 20.");
-    }
-    return this.#request(`/rotate?attempts=${attempts}`, "POST");
   }
 }
