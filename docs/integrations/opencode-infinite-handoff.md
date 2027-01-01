@@ -43,9 +43,9 @@ Continue the OpenCode Infinite integration in this fork. Keep the integration li
 
 ## Required next steps
 
-1. Inspect the upstream plugin's current sidecar lifecycle implementation and confirm exact executable discovery paths for each OS.
-2. Review the upstream GPL-3.0-only terms against this repository's PolyForm Noncommercial 1.0.0 license. Do not copy upstream source or bundle its binary before a maintainer approves the distribution model.
-3. Design a backend-owned singleton service. It must use the existing managed Effect runtime and shutdown path. Never kill a process that OpenBot did not start. Adoption requires a valid token, a healthy status response, and `controlProtocol === 2`.
+1. Review the upstream GPL-3.0-only terms against this repository's PolyForm Noncommercial 1.0.0 license. Do not copy upstream source or bundle its binary before a maintainer approves the distribution model.
+2. Wire the preliminary manager into a backend-owned singleton using the existing managed Effect runtime and shutdown path. Keep the manager disabled unless the integration is enabled.
+3. Implement reliable OpenCode plugin-root discovery for each OS. Do not guess paths from OpenBot's installation directory; keep `INFINITE_SIDECAR` as the explicit override.
 4. Keep the feature disabled by default. A missing sidecar must not break OpenCode or other providers.
 5. Add a persisted setting and the complete settings path using the repository's existing contracts, IPC, renderer, web, mobile-if-applicable, and joined-server rules.
 6. Connect manual controls to the client: status, route mode, new IP, check IP, clear burned entries, and auto-route toggle. Do not expose arbitrary options until the upstream schema is confirmed.
