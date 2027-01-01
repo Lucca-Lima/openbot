@@ -38,17 +38,17 @@ Continue the OpenCode Infinite integration in this fork. Keep the integration li
 - Automatic discovery of the OpenCode plugin package root. The manager currently accepts the explicit `INFINITE_SIDECAR` executable override and can adopt a healthy local instance.
 - Persisted user setting and settings UI.
 - Main/renderer IPC and joined-server support.
-- End-to-end verification with a real Infinite sidecar.\n- Persisted user setting, settings UI, and IPC controls.
+- End-to-end verification with a real Infinite sidecar.
 - Confirmed local tests, typecheck, or lint results.
 
 ## Required next steps
 
 1. Review the upstream GPL-3.0-only terms against this repository's PolyForm Noncommercial 1.0.0 license. Do not copy upstream source or bundle its binary before a maintainer approves the distribution model.
-2. Review and harden the `AgentService` lifecycle wiring. It currently starts the manager before provider startup only when `OPENBOT_OPENCODE_INFINITE_PROXY=1`, and stops an owned child after provider clients stop.
+2. `AgentService` lifecycle wiring is present: it starts or adopts the sidecar before provider startup when `OPENBOT_OPENCODE_INFINITE_PROXY=1`, and stops only an owned child after provider clients stop. Keep this order when changing shutdown.
 3. Implement reliable OpenCode plugin-root discovery for each OS. Do not guess paths from OpenBot's installation directory; keep `INFINITE_SIDECAR` as the explicit override.
 4. Decide whether an enabled-but-missing sidecar should fail backend initialization or degrade by disabling the proxy bridge. Current behaviour is fail-fast before providers start; the default remains disabled.
 5. Add a persisted setting and the complete settings path using the repository's existing contracts, IPC, renderer, web, mobile-if-applicable, and joined-server rules.
-6. Connect manual controls to the client: status, route mode, new IP, check IP, clear burned entries, and auto-route toggle. Do not expose arbitrary options until the upstream schema is confirmed.
+6. Connect manual controls through validated local IPC. Do not expose the control token or arbitrary options. Decide and document the joined-server behaviour before shipping; the sidecar runs on the host that owns the OpenCode process.
 7. Add validation using repository-approved checks. Root guidance restricts standalone Vitest files; do not add another unit test file. Prefer an existing E2E path when it covers a protected or core flow.
 8. Update this document and `docs/integrations/opencode-infinite.md` after each meaningful stage. Keep the changelog accurate.
 
