@@ -181,7 +181,7 @@ export class OpenCodeInfiniteSidecarManager {
         const entries = await readdir(versionsDirectory, { withFileTypes: true });
         const versions: { directory: string; modifiedAt: number }[] = [];
         for (const entry of entries) {
-          if (!entry.isDirectory() || !/^\\d+\\.\\d+\\.\\d+(?:-\\d+)?$/u.test(entry.name)) continue;
+          if (!entry.isDirectory() || !/^\d+\.\d+\.\d+(?:-\d+)?$/u.test(entry.name)) continue;
           const directory = join(versionsDirectory, entry.name);
           try {
             const info = await stat(directory);
