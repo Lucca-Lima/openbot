@@ -480,6 +480,8 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
     const api = window.openbot.providerAdmin;
     const serverId = props.server.id;
     return {
+      settings: () => api.openCodeInfiniteSettings(serverId),
+      saveSettings: (settings) => api.openCodeInfiniteSaveSettings(settings, serverId),
       status: () => api.openCodeInfiniteStatus(serverId),
       rotate: () => api.openCodeInfiniteRotate(serverId),
       checkIp: () => api.openCodeInfiniteCheckIp(serverId),
