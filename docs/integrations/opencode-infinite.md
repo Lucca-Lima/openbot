@@ -9,7 +9,7 @@ This document records the current integration state. The proxy bridge and sideca
 - Support the OpenCode provider only.
 - Keep OpenBot's ACP process and OpenCode configuration ownership unchanged.
 - Use one sidecar/gateway per OpenBot backend, not one per ACP agent.
-- Inject only the proxy environment required by the gateway into OpenCode ACP processes.
+- Inject the gateway proxy environment only into OpenCode provider processes, including profile generation.
 - Keep route changes behind a stable local gateway so existing ACP processes do not need to be restarted.
 - Expose manual connection controls first. Automatic free-limit recovery and session resume are out of scope.
 
@@ -43,7 +43,7 @@ Source contract: OpenCode Infinite `plugin/README.md`, `plugin/src/sidecar.ts`, 
 
 ## OpenBot integration points
 
-The OpenCode provider driver already creates ACP clients with an `extraEnv` callback. The integration reads its opt-in setting from `openbot-opencode-infinite-v1.json` in OpenBot's user-data directory. Set `enabled` to `true` and provide an absolute `sidecarPath`; restart OpenBot. If `sidecarPath` is `null`, the manager may use `INFINITE_SIDECAR` as an environment fallback. Only OpenCode ACP children receive HTTP(S)/ALL proxy values targeting `127.0.0.1:18120`; other providers and OpenCode profile-generation processes are untouched. Existing `NO_PROXY` entries are preserved and loopback is always bypassed.
+The OpenCode provider driver already creates ACP clients with an `extraEnv` callback. The integration reads its opt-in setting from `openbot-opencode-infinite-v1.json` in OpenBot's user-data directory. Set `enabled` to `true` and provide an absolute `sidecarPath`; restart OpenBot. If `sidecarPath` is `null`, the manager may use `INFINITE_SIDECAR` as an environment fallback. Only OpenCode provider processes receive HTTP(S)/ALL proxy values targeting `127.0.0.1:18120`, including OpenCode profile generation; non-OpenCode providers are untouched. Existing `NO_PROXY` entries are preserved and loopback is always bypassed.
 
 Example file content:
 
@@ -57,7 +57,7 @@ Example file content:
 }
 ```
 
-When enabled, `AgentService.initialize` starts or adopts the sidecar before provider startup. On shutdown, OpenBot stops provider clients first, then sends `SIGTERM` only to the child process it spawned; if it remains alive after 1.5 seconds, OpenBot escalates to `SIGKILL`. An adopted sidecar is left running, and the escalation timer is cancelled when the owned child exits. If startup cannot produce a healthy protocol-2 sidecar, initialization fails before providers start. The settings panel exposes runtime controls and a host-scoped editor for the persisted enable flag and executable path. Saving startup settings requires a host restart.
+When enabled, `AgentService.initialize` starts or adopts the sidecar before provider startup. On shutdown, OpenBot snapshots active provider and profile clients. The normal path stops them before releasing the sidecar; if an earlier shutdown step fails, the `finally` path attempts to stop the captured clients before sidecar cleanup. The manager sends `SIGTERM` only to the child process it spawned; if it remains alive after 1.5 seconds, it escalates to `SIGKILL`. An adopted sidecar is left running, and the escalation timer is cancelled when the owned child exits. If startup cannot produce a healthy protocol-2 sidecar, initialization fails before providers start. The settings panel exposes runtime controls and a host-scoped editor for the persisted enable flag and executable path. Saving startup settings requires a host restart.
 
 ## Validation plan
 
@@ -75,7 +75,7 @@ When enabled, `AgentService.initialize` starts or adopts the sidecar before prov
 The backend client now exposes authenticated, loopback-only calls for reading and updating
 sidecar options, checking the current IP, clearing burned entries, changing routing mode,
 toggling automatic routing, and requesting a new IP. Option updates are sent as JSON.
-These methods are groundwork for a future OpenBot settings panel. The lifecycle manager
+These methods support the OpenBot settings panel. The lifecycle manager
 is already wired into `AgentService`: it starts or adopts the sidecar before provider startup
 when the opt-in flag is enabled, and stops only a child it owns after provider clients stop.
 
@@ -83,10 +83,10 @@ when the opt-in flag is enabled, and stops only a child it owns after provider c
 ## Current implementation state
 
 - `src/backend/opencode-infinite-client.ts` resolves the state directory and token path, validates loopback control URLs, authenticates local API requests, checks protocol version 2, filters proxy variables, and exposes manual control methods.
-- `src/backend/provider-drivers.ts` injects the opt-in proxy environment into the OpenCode ACP child process only.
+- `src/backend/provider-drivers.ts` injects the opt-in proxy environment into OpenCode ACP sessions and OpenCode profile generation only.
 - The client exposes status, options read/update, IP check, clear-burned, auto-route, mode selection, and new-IP operations.
 - `src/backend/opencode-infinite-sidecar-manager.ts` adopts a healthy protocol-2 sidecar or starts the explicitly configured executable; it never kills unknown processes.
-- `AgentService` starts the manager before provider startup and stops an owned child after provider clients shut down, only when the opt-in variable is enabled.
+- `AgentService` starts the manager before provider startup. Shutdown captures active provider/profile clients and attempts to stop them before sidecar cleanup, including when an earlier shutdown operation fails.
 - Desktop IPC endpoints validate renderer inputs. Joined-server requests use the `opencode-infinite-control` V10 capability and execute on the selected host.
 - Renderer server-capability checks now recognise `opencode-infinite-control`, allowing the settings surface to gate controls by the selected host's advertised capability.
 - The web provider-admin adapter now exposes typed Team API calls for Infinite status, rotate, IP check, clear burned accounts, mode selection, and auto-route control, scoped to the selected remote server.
@@ -115,3 +115,10 @@ Upstream reference: `plugin/src/sidecar.ts` resolves `INFINITE_SIDECAR`, then pa
 
 
 The sidecar manager exposes authenticated Effect operations for status/options and manual actions. `AgentService`, desktop IPC, and the V10 Team API expose the supported controls. The IPC and host route return only the status fields needed by the UI; the raw options object, gate URL, and control token are not sent to the renderer. The provider settings panel is wired to the server-scoped provider-admin API. A persisted opt-in setting is now read from the OpenBot user-data file. The renderer can edit `enabled` and `sidecarPath`; restart the host after saving.
+
+
+## Shutdown hardening update
+
+The shutdown path now snapshots active provider clients and releases profile-client tracking before other shutdown work begins. It adds clients returned by provider disposal, stops the combined set in the normal path, and clears the fallback set only after those stop attempts. If an earlier shutdown step fails, the `finally` path retries stopping the captured clients before stopping the owned sidecar and restoring the inherited proxy opt-in. This preserves the proxy for ACP clients until cleanup has been attempted.
+
+The change is committed on `feature/openbot-infinite` as `1429c20`. Follow-up documentation and repository-style cleanup are in `1f57e65` and `8a1035c`. No tests, typecheck, lint, or real-sidecar validation have been run.
