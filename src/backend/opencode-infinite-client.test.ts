@@ -158,6 +158,42 @@ describe("OpenCodeInfiniteClient", () => {
     }
   });
 
+  it("sends authenticated JSON when updating options and exposes manual controls", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "openbot-infinite-"));
+    await writeFile(join(directory, "control.token"), "c".repeat(64), "utf8");
+    const fetchMock = vi.fn(async (_input: URL | RequestInfo, init?: RequestInit) => {
+      expect(new Headers(init?.headers).get("authorization")).toBe(`Bearer ${"c".repeat(64)}`);
+      if (init?.method === "POST" && init.body) {
+        expect(new Headers(init.headers).get("content-type")).toBe("application/json");
+        expect(JSON.parse(String(init.body))).toEqual({ mode: "TOR" });
+      }
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const client = new OpenCodeInfiniteClient({ tokenPath: join(directory, "control.token") });
+      await client.updateOptions({ mode: "TOR" });
+      await client.clearBurned();
+      await client.checkIp();
+      await client.setAutoRoute(true);
+      await client.setMode("TOR");
+      await client.rotate();
+      expect(fetchMock.mock.calls.map(([url]) => new URL(String(url)).pathname + new URL(String(url)).search)).toEqual([
+        "/options",
+        "/clear-burned",
+        "/check-ip",
+        "/auto-route?on=1",
+        "/mode?mode=TOR",
+        "/new-ip",
+      ]);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it("rejects a healthy HTTP response using an unsupported control protocol", async () => {
     const directory = await mkdtemp(join(tmpdir(), "openbot-infinite-"));
     await writeFile(join(directory, "control.token"), "b".repeat(64), "utf8");
