@@ -11442,7 +11442,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   readonly stop = Effect.fn("AgentService.stop")(function* (this: AgentService) {
     if (this.#initialized) this.saveUnfinishedWork();
-    this.#stopping = true;
+    try {
+      this.#stopping = true;
     this.#runners?.detach();
     yield* this.stopMeet();
     yield* this.#memoryReview.dispose();
@@ -11488,11 +11489,6 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       concurrency: "unbounded",
       discard: true,
     });
-    yield* (this.#infiniteSidecar?.stop() ?? Effect.void);
-    this.#infiniteSidecar = null;
-    if (this.#previousInfiniteProxySetting === undefined) delete process.env.OPENBOT_OPENCODE_INFINITE_PROXY;
-    else process.env.OPENBOT_OPENCODE_INFINITE_PROXY = this.#previousInfiniteProxySetting;
-    this.#previousInfiniteProxySetting = undefined;
     this.#tasks.dispose();
     yield* this.#warmGenerations.dispose();
     yield* this.#openCodeHost.close();
@@ -11504,9 +11500,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     yield* settleLifecycleTasks(this.#attachments.pendingCommands());
     this.#attachments.dispose();
     yield* this.#browserUploads.dispose().pipe(toLifecycleFailed("stop browser uploads"));
-    yield* Scope.close(this.#scope, Exit.void);
-    this.#scope = Scope.makeUnsafe();
     this.#providers.markStopped();
+    } finally {
+      // Always release the sidecar and restore the inherited opt-in, even if
+      // another shutdown step fails before normal provider cleanup completes.
+      yield* (this.#infiniteSidecar?.stop() ?? Effect.void);
+      this.#infiniteSidecar = null;
+      if (this.#previousInfiniteProxySetting === undefined) delete process.env.OPENBOT_OPENCODE_INFINITE_PROXY;
+      else process.env.OPENBOT_OPENCODE_INFINITE_PROXY = this.#previousInfiniteProxySetting;
+      this.#previousInfiniteProxySetting = undefined;
+    }
   }).bind(this);
 
   #checkFeedback(snapshot: ConversationSnapshot): void {
