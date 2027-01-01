@@ -118,6 +118,7 @@ import {
   decodeProviderAccountCodeLoginStart,
   decodeProviderAccountCodeLoginStatus,
   decodeOpenCodeInfiniteActionResult,
+  decodeOpenCodeInfiniteSettings,
   decodeOpenCodeInfiniteSnapshot,
   decodeProviderEnvironment,
   decodeProviderHostSignInStatus,
