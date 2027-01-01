@@ -2,7 +2,7 @@
 
 ## Status
 
-This document records the integration boundary for the first implementation. It does not enable the sidecar or change provider behaviour yet.
+This document records the current integration state. The proxy bridge is opt-in. OpenBot does not start or manage the sidecar yet.
 
 ## Scope of the first phase
 
@@ -43,14 +43,14 @@ Source contract: OpenCode Infinite `plugin/README.md`, `plugin/src/sidecar.ts`, 
 
 ## OpenBot integration points
 
-The OpenCode provider driver already creates ACP clients with an `extraEnv` callback. The first usable bridge is opt-in and adopts an already-running Infinite gateway: set `OPENBOT_OPENCODE_INFINITE_PROXY=1` in the OpenBot backend environment, then restart the backend. Only OpenCode ACP children receive HTTP(S)/ALL proxy values targeting `127.0.0.1:18120`; other providers and OpenCode profile-generation processes are untouched. Existing `NO_PROXY` entries are preserved and loopback is always bypassed. The ACP connection launcher already merges this callback into the child process environment, so changing the generic ACP launcher is not required.
+The OpenCode provider driver already creates ACP clients with an `extraEnv` callback. The current bridge is opt-in. Set `OPENBOT_OPENCODE_INFINITE_PROXY=1` in the OpenBot backend environment, then restart the backend. Only OpenCode ACP children receive HTTP(S)/ALL proxy values targeting `127.0.0.1:18120`; other providers and OpenCode profile-generation processes are untouched. Existing `NO_PROXY` entries are preserved and loopback is always bypassed. The ACP connection launcher already merges this callback into the child process environment, so changing the generic ACP launcher is not required.
 
 The sidecar lifecycle is not yet managed by OpenBot: this bridge requires the user to start OpenCode Infinite separately. OpenBot does not spawn, adopt, or stop the sidecar, and it does not expose route controls in the UI yet. A backend-owned singleton lifecycle manager is the next stage; it must verify the authenticated status and protocol marker before adoption and must never terminate an unknown process.
 
 ## Validation plan
 
-1. Unit-test proxy environment filtering, `NO_PROXY` preservation, Windows casing, token authentication, and protocol compatibility.
-2. Test sidecar startup, readiness, token handling, and clean shutdown on Windows.
+1. Add validation for proxy environment filtering, `NO_PROXY` preservation, Windows casing, token authentication, and protocol compatibility through an approved repository check or E2E path.
+2. Test sidecar discovery, readiness, token handling, and clean shutdown on Windows.
 3. Verify that only OpenCode ACP children receive the gateway proxy variables.
 4. Verify that OpenBot's generated `OPENCODE_CONFIG_CONTENT` and plugin URLs remain unchanged.
 5. With an ACP process already running, rotate the gateway route and verify that the process continues using the new route.
@@ -64,3 +64,17 @@ sidecar options, checking the current IP, clearing burned entries, changing rout
 toggling automatic routing, and requesting a new IP. Option updates are sent as JSON.
 These methods are groundwork for a future OpenBot settings panel; they do not imply that
 the sidecar is started, stopped, or managed by OpenBot yet.
+
+
+## Current implementation state
+
+- `src/backend/opencode-infinite-client.ts` resolves the state directory and token path, validates loopback control URLs, authenticates local API requests, checks protocol version 2, filters proxy variables, and exposes manual control methods.
+- `src/backend/provider-drivers.ts` injects the opt-in proxy environment into the OpenCode ACP child process only.
+- The client exposes status, options read/update, IP check, clear-burned, auto-route, mode selection, and new-IP operations.
+- No sidecar process manager exists yet. OpenBot does not discover, spawn, adopt, or stop the sidecar.
+- No settings schema, IPC contract, or renderer controls exist yet.
+- Do not claim that tests pass. No local test or typecheck run has been confirmed for this branch.
+
+## License and distribution
+
+The OpenBot repository uses PolyForm Noncommercial 1.0.0. The upstream OpenCode Infinite plugin declares GPL-3.0-only. Do not copy upstream source or bundle its sidecar into OpenBot until maintainers review the license compatibility and distribution terms. Prefer an explicit integration with a separately installed sidecar while this review is open.
