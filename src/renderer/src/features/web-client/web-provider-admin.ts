@@ -13,7 +13,7 @@ import type {
   ServerSummary,
   UpdateCustomProviderInput,
 } from "@openbot/contracts/ipc";
-import { decodeRegistryEntries, decodeRegistryInstallResult, decodeRegistryOperations } from "@openbot/contracts/ipc";
+import { decodeRegistryEntries, decodeRegistryInstallResult, decodeRegistryOperations, decodeOpenCodeInfiniteSettings } from "@openbot/contracts/ipc";
 import { ACP_REGISTRY_ROUTES } from "@openbot/contracts/team-protocol/acp-registry-v1";
 import { AGENT_CYBER_ACCESS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-cyber-access-v1";
 import { CLAUDE_API_KEY_CAPABILITY } from "@openbot/contracts/team-protocol/claude-api-key-v1";
@@ -257,6 +257,10 @@ function webProviderAdmin(
     clearApiKey: async (provider, serverId) =>
       runTeamRequest(clearProviderApiKey(request(serverId), provider, keyRoutes())),
     getRuntimes: async (serverId) => runTeamRequest(getProviderRuntimes(request(serverId), runtimeRoutes())),
+    openCodeInfiniteSettings: async (serverId) =>
+      request(serverId)("POST", OPENCODE_INFINITE_ROUTES.settings, decodeOpenCodeInfiniteSettings, {}),
+    openCodeInfiniteSaveSettings: async (settings, serverId) =>
+      request(serverId)("POST", OPENCODE_INFINITE_ROUTES.saveSettings, decodeOpenCodeInfiniteSettings, settings),
     openCodeInfiniteStatus: async (serverId) =>
       request(serverId)("POST", OPENCODE_INFINITE_ROUTES.status, decodeOpenCodeInfiniteSnapshot, {}),
     openCodeInfiniteRotate: async (serverId) =>
