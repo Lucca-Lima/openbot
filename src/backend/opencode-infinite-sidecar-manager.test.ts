@@ -96,4 +96,41 @@ describe("OpenCodeInfiniteSidecarManager", () => {
   });
 
 
+
+  it("rejects a relative sidecar executable path", async () => {
+    const client = {
+      isHealthy: async () => false,
+    } as unknown as OpenCodeInfiniteClient;
+    const manager = new OpenCodeInfiniteSidecarManager({
+      client,
+      binaryPath: "bin/infinite-sidecar",
+    });
+
+    await expect(Effect.runPromise(manager.start())).rejects.toThrow("path must be absolute");
+  });
+
+  it("shares one in-flight start between concurrent callers", async () => {
+    const health = deferred<boolean>();
+    let healthChecks = 0;
+    const client = {
+      isHealthy: () => {
+        healthChecks += 1;
+        return health.promise;
+      },
+    } as unknown as OpenCodeInfiniteClient;
+    const manager = new OpenCodeInfiniteSidecarManager({ client });
+
+    const first = Effect.runPromise(manager.start());
+    const second = Effect.runPromise(manager.start());
+    await Promise.resolve();
+    Effect.runSync(manager.stop());
+    health.resolve(false);
+
+    await expect(Promise.all([first, second])).resolves.toEqual([
+      { kind: "stopped" },
+      { kind: "stopped" },
+    ]);
+    expect(healthChecks).toBe(1);
+  });
+
 });
