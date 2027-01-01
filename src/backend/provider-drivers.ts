@@ -1444,6 +1444,10 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
             }),
           }),
           ...clearedInheritedOpenCodeKeyEnv(openCodeGoKey(context)),
+          ...openCodeInfiniteProviderEnvironment("opencode", {
+            ...process.env,
+            ...context.agentEnvironment?.(),
+          }),
         }),
         signInMessage: openCodeSignInMessage(openCodeEndpoints(context)().length),
         modelName: (id, name) => openCodeModelName(id, name, openCodeEndpoints(context)),
