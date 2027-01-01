@@ -35,7 +35,7 @@ Continue the OpenCode Infinite integration in this fork. Keep the integration li
 
 ## Not implemented
 
-- Arbitrary OpenCode plugin-config discovery. The manager supports persisted `sidecarPath`, `INFINITE_SIDECAR`, the upstream installer’s standard plugin directory on Windows and Unix, and a platform-specific executable lookup on `PATH`; it can also adopt a healthy local instance.
+- Arbitrary OpenCode plugin-config discovery. The manager supports persisted `sidecarPath`, `INFINITE_SIDECAR`, `INFINITE_INSTALL_DIR`, the upstream installer’s standard and versioned plugin directories on Windows and Unix, and a platform-specific executable lookup on `PATH`; it can also adopt a healthy local instance.
 - Persisted startup setting file and host-scoped settings UI editor for enable/path are implemented. Saving requires a host restart.
 - End-to-end verification with a real Infinite sidecar.
 - Confirmed local tests, typecheck, or lint results. Team API E2E coverage has been added but not run.
