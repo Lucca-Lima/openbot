@@ -110,4 +110,29 @@ describe("OpenCode Infinite control API", () => {
       () => new OpenCodeInfiniteClient({ controlUrl: "https://example.com", tokenPath: "unused" }),
     ).toThrow("loopback URL");
   });
+
+  it("does not make a request when the control token is malformed", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "openbot-infinite-"));
+    const tokenPath = join(directory, "control.token");
+    await writeFile(tokenPath, "not-a-valid-token", "utf8");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const client = new OpenCodeInfiniteClient({ tokenPath });
+      await expect(client.getStatus()).rejects.toThrow("missing or malformed");
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("converts fetch timeouts into a useful control API error", async () => {
+    await withClient(async (client) => {
+      const timeout = new DOMException("The operation timed out", "TimeoutError");
+      vi.stubGlobal("fetch", vi.fn(async () => { throw timeout; }));
+      await expect(client.getStatus()).rejects.toThrow("request timed out");
+    });
+  });
+
 });
