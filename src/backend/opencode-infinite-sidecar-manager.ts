@@ -1,0 +1,111 @@
+import { access } from "node:fs/promises";
+import { spawn, type ChildProcess } from "node:child_process";
+import { OpenCodeInfiniteClient, type OpenCodeInfiniteStatus } from "./opencode-infinite-client";
+
+const START_TIMEOUT_MS = 20_000;
+const HEALTH_INTERVAL_MS = 150;
+
+export type OpenCodeInfiniteSidecarState =
+  | { readonly kind: "stopped" }
+  | { readonly kind: "adopted"; readonly status: OpenCodeInfiniteStatus }
+  | { readonly kind: "owned"; readonly status: OpenCodeInfiniteStatus };
+
+export class OpenCodeInfiniteSidecarManager {
+  readonly #client: OpenCodeInfiniteClient;
+  readonly #binaryPath?: string;
+  #child: ChildProcess | null = null;
+  #starting: Promise<OpenCodeInfiniteSidecarState> | null = null;
+  #stopped = false;
+
+  constructor(options: { readonly client?: OpenCodeInfiniteClient; readonly binaryPath?: string } = {}) {
+    this.#client = options.client ?? new OpenCodeInfiniteClient();
+    this.#binaryPath = options.binaryPath ?? process.env.INFINITE_SIDECAR;
+  }
+
+  start(): Promise<OpenCodeInfiniteSidecarState> {
+    if (this.#stopped) return Promise.resolve({ kind: "stopped" });
+    if (this.#starting) return this.#starting;
+    this.#starting = this.#startOnce().finally(() => {
+      this.#starting = null;
+    });
+    return this.#starting;
+  }
+
+  async #startOnce(): Promise<OpenCodeInfiniteSidecarState> {
+    if (await this.#client.isHealthy()) {
+      return { kind: "adopted", status: await this.#client.getStatus() };
+    }
+    if (this.#stopped) return { kind: "stopped" };
+    if (!this.#binaryPath) {
+      throw new Error("OpenCode Infinite sidecar is not running. Set INFINITE_SIDECAR to its executable path to allow OpenBot to start it.");
+    }
+    await access(this.#binaryPath);
+    if (this.#stopped) return { kind: "stopped" };
+
+    const child = spawn(this.#binaryPath, [], {
+      stdio: "ignore",
+      windowsHide: true,
+      detached: false,
+    });
+    this.#child = child;
+    let spawnError: Error | null = null;
+    child.once("error", (error) => {
+      spawnError = error;
+      if (this.#child === child) this.#child = null;
+    });
+    child.once("exit", () => {
+      if (this.#child === child) this.#child = null;
+    });
+
+    const deadline = Date.now() + START_TIMEOUT_MS;
+    while (Date.now() < deadline) {
+      if (this.#stopped) {
+        this.#stopOwnedChild(child);
+        return { kind: "stopped" };
+      }
+      if (spawnError) {
+        throw new Error(`OpenCode Infinite sidecar failed to start: ${spawnError.message}`);
+      }
+      if (await this.#client.isHealthy()) {
+        if (this.#stopped) {
+          this.#stopOwnedChild(child);
+          return { kind: "stopped" };
+        }
+        return { kind: "owned", status: await this.#client.getStatus() };
+      }
+      if (this.#child !== child) {
+        throw new Error("OpenCode Infinite sidecar exited before its control API became healthy.");
+      }
+      await new Promise((resolve) => setTimeout(resolve, HEALTH_INTERVAL_MS));
+    }
+
+    this.#stopOwnedChild(child);
+    throw new Error("OpenCode Infinite sidecar did not become healthy within 20 seconds.");
+  }
+
+  state(): Promise<OpenCodeInfiniteSidecarState> {
+    if (this.#stopped) return Promise.resolve({ kind: "stopped" });
+    return this.#client.isHealthy().then(async (healthy) => {
+      if (!healthy) return { kind: "stopped" } as const;
+      const status = await this.#client.getStatus();
+      return this.#child ? { kind: "owned", status } : { kind: "adopted", status };
+    });
+  }
+
+  stop(): void {
+    if (this.#stopped) return;
+    this.#stopped = true;
+    const child = this.#child;
+    if (child) this.#stopOwnedChild(child);
+  }
+
+  #stopOwnedChild(child: ChildProcess): void {
+    if (this.#child !== child) return;
+    this.#child = null;
+    try {
+      child.kill();
+    } catch {
+      return;
+    }
+  }
+}
