@@ -86,42 +86,47 @@ export class OpenCodeInfiniteSidecarManager {
       if (this.#child === child) this.#child = null;
     });
 
-    const deadline = Date.now() + this.#startTimeoutMs;
-    while (Date.now() < deadline) {
-      if (this.#stopped) {
-        this.#stopOwnedChild(child);
-        return { kind: "stopped" };
-      }
-      if (spawnError) {
-        throw new Error(`OpenCode Infinite sidecar failed to start: ${spawnError.message}`);
-      }
-      const healthy = await this.#client.isHealthy();
-      if (this.#stopped) {
-        this.#stopOwnedChild(child);
-        return { kind: "stopped" };
-      }
-      if (healthy) {
-        if (this.#child !== child) {
-          throw new Error("OpenCode Infinite sidecar exited while its control API was becoming healthy.");
-        }
-        const status = await this.#client.getStatus();
+    try {
+      const deadline = Date.now() + this.#startTimeoutMs;
+      while (Date.now() < deadline) {
         if (this.#stopped) {
           this.#stopOwnedChild(child);
           return { kind: "stopped" };
         }
-        if (this.#child !== child) {
-          throw new Error("OpenCode Infinite sidecar exited while its status was being read.");
+        if (spawnError) {
+          throw new Error(`OpenCode Infinite sidecar failed to start: ${spawnError.message}`);
         }
-        return { kind: "owned", status };
+        const healthy = await this.#client.isHealthy();
+        if (this.#stopped) {
+          this.#stopOwnedChild(child);
+          return { kind: "stopped" };
+        }
+        if (healthy) {
+          if (this.#child !== child) {
+            throw new Error("OpenCode Infinite sidecar exited while its control API was becoming healthy.");
+          }
+          const status = await this.#client.getStatus();
+          if (this.#stopped) {
+            this.#stopOwnedChild(child);
+            return { kind: "stopped" };
+          }
+          if (this.#child !== child) {
+            throw new Error("OpenCode Infinite sidecar exited while its status was being read.");
+          }
+          return { kind: "owned", status };
+        }
+        if (this.#child !== child) {
+          throw new Error("OpenCode Infinite sidecar exited before its control API became healthy.");
+        }
+        await new Promise((resolve) => setTimeout(resolve, this.#healthIntervalMs));
       }
-      if (this.#child !== child) {
-        throw new Error("OpenCode Infinite sidecar exited before its control API became healthy.");
-      }
-      await new Promise((resolve) => setTimeout(resolve, this.#healthIntervalMs));
-    }
 
-    this.#stopOwnedChild(child);
-    throw new Error(`OpenCode Infinite sidecar did not become healthy within ${this.#startTimeoutMs} ms.`);
+      throw new Error(`OpenCode Infinite sidecar did not become healthy within ${this.#startTimeoutMs} ms.`);
+    } catch (cause) {
+      // Any failure after spawn must not leave an OpenBot-owned sidecar behind.
+      this.#stopOwnedChild(child);
+      throw cause;
+    }
   }
 
   state(): Effect.Effect<OpenCodeInfiniteSidecarState, Error> {
