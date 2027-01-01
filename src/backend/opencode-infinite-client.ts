@@ -80,6 +80,14 @@ function controlUrl(value = DEFAULT_CONTROL_URL): URL {
   return url;
 }
 
+export function openCodeInfiniteProviderEnvironment(
+  provider: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+  platform: NodeJS.Platform = process.platform,
+): Record<string, string> {
+  return provider === "opencode" ? openCodeInfiniteProxyEnvironment(env, platform) : {};
+}
+
 export function openCodeInfiniteProxyEnvironment(
   env: Readonly<Record<string, string | undefined>> = process.env,
   platform: NodeJS.Platform = process.platform,
