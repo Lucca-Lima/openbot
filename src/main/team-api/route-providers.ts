@@ -1,3 +1,4 @@
+import { isAbsolute } from "node:path";
 import {
   agentProviderName,
   type DownloadableProviderId,
@@ -675,7 +676,8 @@ function wireSnapshotV5(snapshot: ProviderRuntimeSnapshot): WireProviderRuntimeS
 function infiniteSettings(body: DynamicRecord) {
   if (
     typeof body.enabled !== "boolean" ||
-    (body.sidecarPath !== null && (typeof body.sidecarPath !== "string" || body.sidecarPath.length > 4096))
+    (body.sidecarPath !== null &&
+      (typeof body.sidecarPath !== "string" || body.sidecarPath.length > 4096 || !isAbsolute(body.sidecarPath)))
   ) throw new Error("Invalid OpenCode Infinite settings.");
   return { enabled: body.enabled, sidecarPath: body.sidecarPath as string | null };
 }
