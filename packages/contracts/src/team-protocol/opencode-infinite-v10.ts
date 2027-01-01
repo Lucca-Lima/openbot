@@ -2,6 +2,7 @@ import {
   type AdminDecoder,
   adminRoute,
   boolean,
+  count,
   empty,
   fields,
   nullable,
@@ -41,7 +42,7 @@ const mode: AdminDecoder = (value) => {
   return value;
 };
 
-const status = fields({
+const controlProtocol: AdminDecoder = (value) => {\n  if (value !== 2) throw new Error("Unsupported OpenCode Infinite control protocol.");\n  return 2;\n};\n\nconst status = fields({
   available: boolean,
   state: oneOf("owned", "adopted"),
   mode: string(64),
@@ -49,7 +50,7 @@ const status = fields({
   ip: string(128),
   rotating: boolean,
   recovering: boolean,
-  controlProtocol: oneOf(2),
+  controlProtocol,
 });
 
 const actionResult = fields(
