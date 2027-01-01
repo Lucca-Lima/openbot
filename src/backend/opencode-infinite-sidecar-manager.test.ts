@@ -299,4 +299,64 @@ describe("OpenCodeInfiniteSidecarManager", () => {
     await expect(Effect.runPromise(manager.start())).rejects.toThrow("must point to a file");
   });
 
+
+  it("kills its owned child when startup times out", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "openbot-infinite-timeout-"));
+    const executable = join(directory, "infinite-sidecar");
+    await writeFile(executable, "#!/bin/sh\\nexit 0\\n");
+    await chmod(executable, 0o755);
+    const child = new EventEmitter() as unknown as ChildProcess;
+    const kill = vi.fn(() => true);
+    child.kill = kill;
+    const client = {
+      isHealthy: async () => false,
+    } as unknown as OpenCodeInfiniteClient;
+    const manager = new OpenCodeInfiniteSidecarManager({
+      client,
+      binaryPath: executable,
+      spawnProcess: (() => child) as unknown as typeof import("node:child_process").spawn,
+      startTimeoutMs: 8,
+      healthIntervalMs: 1,
+    });
+
+    try {
+      await expect(Effect.runPromise(manager.start())).rejects.toThrow("within 8 ms");
+      expect(kill).toHaveBeenCalledOnce();
+      await expect(Effect.runPromise(manager.state())).resolves.toEqual({ kind: "stopped" });
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("reports a spawn error without leaving an owned child behind", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "openbot-infinite-spawn-error-"));
+    const executable = join(directory, "infinite-sidecar");
+    await writeFile(executable, "#!/bin/sh\\nexit 0\\n");
+    await chmod(executable, 0o755);
+    const child = new EventEmitter() as unknown as ChildProcess;
+    const kill = vi.fn(() => true);
+    child.kill = kill;
+    const client = {
+      isHealthy: async () => false,
+    } as unknown as OpenCodeInfiniteClient;
+    const manager = new OpenCodeInfiniteSidecarManager({
+      client,
+      binaryPath: executable,
+      spawnProcess: (() => {
+        queueMicrotask(() => child.emit("error", new Error("simulated spawn failure")));
+        return child;
+      }) as unknown as typeof import("node:child_process").spawn,
+      startTimeoutMs: 100,
+      healthIntervalMs: 1,
+    });
+
+    try {
+      await expect(Effect.runPromise(manager.start())).rejects.toThrow("failed to start: simulated spawn failure");
+      expect(kill).not.toHaveBeenCalled();
+      await expect(Effect.runPromise(manager.state())).resolves.toEqual({ kind: "stopped" });
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
 });
