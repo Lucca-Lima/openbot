@@ -86,6 +86,18 @@ describe("openCodeInfiniteProxyEnvironment", () => {
     expect(openCodeInfiniteProxyEnvironment({ OPENBOT_OPENCODE_INFINITE_PROXY: "0" })).toEqual({});
   });
 
+  it("avoids duplicate case variants on Windows", () => {
+    expect(
+      openCodeInfiniteProxyEnvironment({ OPENBOT_OPENCODE_INFINITE_PROXY: "1" }, "win32"),
+    ).toEqual({
+      HTTP_PROXY: "http://127.0.0.1:18120",
+      HTTPS_PROXY: "http://127.0.0.1:18120",
+      ALL_PROXY: "http://127.0.0.1:18120",
+      NO_PROXY: "localhost,127.0.0.1,::1",
+      no_proxy: "localhost,127.0.0.1,::1",
+    });
+  });
+
   it("routes only the opted-in OpenCode process through the stable local gateway", () => {
     expect(
       openCodeInfiniteProxyEnvironment({
