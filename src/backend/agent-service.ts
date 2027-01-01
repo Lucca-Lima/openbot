@@ -11442,8 +11442,6 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   readonly stop = Effect.fn("AgentService.stop")(function* (this: AgentService) {
     if (this.#initialized) this.saveUnfinishedWork();
-    // Snapshot active clients before any shutdown step can fail. The sidecar must
-    // remain alive until every ACP client using its proxy has been stopped.
     const clientsToStop = new Set([...this.#providers.runningClients(), ...this.#profileClients.release()]);
     try {
       this.#stopping = true;
@@ -11509,14 +11507,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       this.#scope = Scope.makeUnsafe();
       this.#providers.markStopped();
     } finally {
-      // If an earlier shutdown step failed, stop the captured clients before
-      // releasing the proxy they may still be using.
       yield* Effect.forEach(
         [...clientsToStop],
         (client) => client.stop().pipe(Effect.catch(() => Effect.void)),
         { concurrency: "unbounded", discard: true },
       );
-      // Always release the sidecar and restore the inherited opt-in.
       yield* (this.#infiniteSidecar?.stop() ?? Effect.void);
       this.#infiniteSidecar = null;
       if (this.#previousInfiniteProxySetting === undefined) delete process.env.OPENBOT_OPENCODE_INFINITE_PROXY;
