@@ -160,7 +160,7 @@ import {
 } from "./opencode-media-provider-plugin";
 import { openCodeModelReadsOnlyText } from "./opencode-model-inputs";
 import { OPENCODE_NUL_TEXT_PLUGIN } from "./opencode-nul-text-plugin";
-import { openCodeInfiniteProxyEnvironment } from "./opencode-infinite-client";
+import { openCodeInfiniteProviderEnvironment } from "./opencode-infinite-client";
 import { openCodeLoadsPlugins, writeOpenCodePlugin } from "./opencode-plugin";
 import { OPENCODE_THINKING_LIMIT_PLUGIN } from "./opencode-thinking-limit-plugin";
 import {
@@ -1329,7 +1329,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
             ),
             ...keyEnv,
             ...(confinement ? OPENCODE_CONFINED_ENV : {}),
-            ...openCodeInfiniteProxyEnvironment({ ...process.env, ...agentEnvironment }),
+            ...openCodeInfiniteProviderEnvironment("opencode", { ...process.env, ...agentEnvironment }),
           };
         },
         signInMessage: openCodeSignInMessage(openCodeEndpoints(context)().length),
