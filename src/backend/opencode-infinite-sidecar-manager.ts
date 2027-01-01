@@ -194,7 +194,6 @@ export class OpenCodeInfiniteSidecarManager {
       join(pluginDirectory, "sidecar", "target", "debug", executableName),
     ]);
   }
-  }
 
   state(): Effect.Effect<OpenCodeInfiniteSidecarState, Error> {
     return Effect.tryPromise({
