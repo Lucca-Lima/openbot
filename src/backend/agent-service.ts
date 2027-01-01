@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { writeJsonFileAtomically } from "./atomic-json-file";
 import {
   AGENT_PROVIDERS,
@@ -11149,6 +11149,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   openCodeInfiniteSaveSettings(settings: OpenCodeInfiniteSettings) {
     const decoded = decodeOpenCodeInfiniteSettings({ version: 1, settings });
+    if (settings.sidecarPath !== null && !isAbsolute(settings.sidecarPath)) {
+      return Effect.fail(new Error("OpenCode Infinite sidecar path must be absolute."));
+    }
     if (decoded.enabled && !decoded.sidecarPath && !process.env.INFINITE_SIDECAR) {
       return Effect.fail(new Error("Set an absolute sidecar executable path before enabling OpenCode Infinite."));
     }
