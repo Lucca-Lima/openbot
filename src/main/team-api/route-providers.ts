@@ -70,6 +70,7 @@ import {
 import { PROVIDERS_V8_CAPABILITY, PROVIDERS_V8_ROUTES } from "@openbot/contracts/team-protocol/providers-v8";
 import {
   OPENCODE_INFINITE_CAPABILITY,
+  OPENCODE_INFINITE_SETTINGS_CAPABILITY,
   OPENCODE_INFINITE_MODES,
   OPENCODE_INFINITE_ROUTES,
   type OpenCodeInfiniteMode,
@@ -377,6 +378,10 @@ const V5_ROUTES = new Set<string>(Object.values(PROVIDERS_V5_ROUTES));
 const V4_ROUTES = new Set<string>(Object.values(PROVIDERS_V4_ROUTES));
 const V8_ROUTES = new Set<string>(Object.values(PROVIDERS_V8_ROUTES));
 const INFINITE_ROUTES = new Set<string>(Object.values(OPENCODE_INFINITE_ROUTES));
+const INFINITE_SETTINGS_ROUTES = new Set<string>([
+  OPENCODE_INFINITE_ROUTES.settings,
+  OPENCODE_INFINITE_ROUTES.saveSettings,
+]);
 const HARNESS_ROUTES = new Set<string>(Object.values(CUSTOM_PROVIDER_HARNESS_ROUTES));
 const EDIT_ROUTES = new Set<string>(Object.values(CUSTOM_PROVIDER_EDIT_ROUTES));
 const CHOICE_ROUTES = new Set<string>(Object.values(CUSTOM_PROVIDER_HARNESS_CHOICE_ROUTES));
@@ -406,6 +411,7 @@ function providersCapability(pathname: string) {
   if (CHOICE_ROUTES.has(pathname)) return CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY;
   if (EDIT_ROUTES.has(pathname)) return CUSTOM_PROVIDER_EDIT_CAPABILITY;
   if (HARNESS_ROUTES.has(pathname)) return CUSTOM_PROVIDER_HARNESS_CAPABILITY;
+  if (INFINITE_SETTINGS_ROUTES.has(pathname)) return OPENCODE_INFINITE_SETTINGS_CAPABILITY;
   if (INFINITE_ROUTES.has(pathname)) return OPENCODE_INFINITE_CAPABILITY;
   if (V8_ROUTES.has(pathname)) return PROVIDERS_V8_CAPABILITY;
   if (V5_ROUTES.has(pathname)) return PROVIDERS_V5_CAPABILITY;
