@@ -17,6 +17,8 @@ export class OpenCodeInfiniteSidecarManager {
   readonly #client: OpenCodeInfiniteClient;
   readonly #binaryPath?: string;
   readonly #spawnProcess: typeof spawn;
+  readonly #startTimeoutMs: number;
+  readonly #healthIntervalMs: number;
   #child: ChildProcess | null = null;
   #starting: Promise<OpenCodeInfiniteSidecarState> | null = null;
   #stopped = false;
@@ -25,10 +27,14 @@ export class OpenCodeInfiniteSidecarManager {
     readonly client?: OpenCodeInfiniteClient;
     readonly binaryPath?: string;
     readonly spawnProcess?: typeof spawn;
+    readonly startTimeoutMs?: number;
+    readonly healthIntervalMs?: number;
   } = {}) {
     this.#client = options.client ?? new OpenCodeInfiniteClient();
     this.#binaryPath = options.binaryPath ?? process.env.INFINITE_SIDECAR;
     this.#spawnProcess = options.spawnProcess ?? spawn;
+    this.#startTimeoutMs = options.startTimeoutMs ?? START_TIMEOUT_MS;
+    this.#healthIntervalMs = options.healthIntervalMs ?? HEALTH_INTERVAL_MS;
   }
 
   start(): Effect.Effect<OpenCodeInfiniteSidecarState, Error> {
@@ -80,7 +86,7 @@ export class OpenCodeInfiniteSidecarManager {
       if (this.#child === child) this.#child = null;
     });
 
-    const deadline = Date.now() + START_TIMEOUT_MS;
+    const deadline = Date.now() + this.#startTimeoutMs;
     while (Date.now() < deadline) {
       if (this.#stopped) {
         this.#stopOwnedChild(child);
@@ -110,11 +116,11 @@ export class OpenCodeInfiniteSidecarManager {
       if (this.#child !== child) {
         throw new Error("OpenCode Infinite sidecar exited before its control API became healthy.");
       }
-      await new Promise((resolve) => setTimeout(resolve, HEALTH_INTERVAL_MS));
+      await new Promise((resolve) => setTimeout(resolve, this.#healthIntervalMs));
     }
 
     this.#stopOwnedChild(child);
-    throw new Error("OpenCode Infinite sidecar did not become healthy within 20 seconds.");
+    throw new Error(`OpenCode Infinite sidecar did not become healthy within ${this.#startTimeoutMs} ms.`);
   }
 
   state(): Effect.Effect<OpenCodeInfiniteSidecarState, Error> {
