@@ -12,6 +12,7 @@ import {
 import { isOneOf } from "../runtime-values";
 
 export const OPENCODE_INFINITE_CAPABILITY = "opencode-infinite-control";
+export const OPENCODE_INFINITE_SETTINGS_CAPABILITY = "opencode-infinite-settings-v1";
 
 export const OPENCODE_INFINITE_MODES = [
   "AUTO",
