@@ -162,29 +162,39 @@ export class OpenCodeInfiniteSidecarManager {
     const dataDirectory = windows
       ? process.env.LOCALAPPDATA ?? process.env.USERPROFILE
       : process.env.XDG_DATA_HOME ?? (process.env.HOME ? join(process.env.HOME, ".local", "share") : undefined);
-    if (!dataDirectory || !isAbsolute(dataDirectory)) return [];
-    const installDirectory = windows
-      ? join(dataDirectory, "Programs", "opencode-infinite-plugin")
-      : join(dataDirectory, "opencode-infinite-plugin");
+    const installDirectories = [
+      ...(process.env.INFINITE_INSTALL_DIR && isAbsolute(process.env.INFINITE_INSTALL_DIR)
+        ? [process.env.INFINITE_INSTALL_DIR]
+        : []),
+      ...(dataDirectory && isAbsolute(dataDirectory)
+        ? [
+            windows
+              ? join(dataDirectory, "Programs", "opencode-infinite-plugin")
+              : join(dataDirectory, "opencode-infinite-plugin"),
+          ]
+        : []),
+    ];
     const pluginDirectories: string[] = [];
-    try {
-      const versionsDirectory = join(installDirectory, "versions");
-      const entries = await readdir(versionsDirectory, { withFileTypes: true });
-      const versions: { directory: string; modifiedAt: number }[] = [];
-      for (const entry of entries) {
-        if (!entry.isDirectory() || !/^\d+\.\d+\.\d+(?:-\d+)?$/u.test(entry.name)) continue;
-        const directory = join(versionsDirectory, entry.name);
-        try {
-          const info = await stat(directory);
-          versions.push({ directory, modifiedAt: info.mtimeMs });
-        } catch {
-          continue;
+    for (const installDirectory of installDirectories) {
+      try {
+        const versionsDirectory = join(installDirectory, "versions");
+        const entries = await readdir(versionsDirectory, { withFileTypes: true });
+        const versions: { directory: string; modifiedAt: number }[] = [];
+        for (const entry of entries) {
+          if (!entry.isDirectory() || !/^\\d+\\.\\d+\\.\\d+(?:-\\d+)?$/u.test(entry.name)) continue;
+          const directory = join(versionsDirectory, entry.name);
+          try {
+            const info = await stat(directory);
+            versions.push({ directory, modifiedAt: info.mtimeMs });
+          } catch {
+            continue;
+          }
         }
-      }
-      versions.sort((left, right) => right.modifiedAt - left.modifiedAt);
-      pluginDirectories.push(...versions.map((version) => join(version.directory, "plugin")));
-    } catch {}
-    pluginDirectories.push(join(installDirectory, "plugin"));
+        versions.sort((left, right) => right.modifiedAt - left.modifiedAt);
+        pluginDirectories.push(...versions.map((version) => join(version.directory, "plugin")));
+      } catch {}
+      pluginDirectories.push(join(installDirectory, "plugin"));
+    }
     return this.#pluginSidecarCandidates(pluginDirectories, executableName);
   }
 
