@@ -22,7 +22,7 @@ import {
   type UnreadableCustomProvider,
   type UpdateCustomProviderInput,
 } from "@openbot/contracts/ipc";
-import type { OpenCodeInfiniteActionResult, OpenCodeInfiniteSnapshot } from "@openbot/contracts/ipc-provider-admin";
+import type { OpenCodeInfiniteActionResult, OpenCodeInfiniteSettings, OpenCodeInfiniteSnapshot } from "@openbot/contracts/ipc-provider-admin";
 import { OPENCODE_INFINITE_MODES, type OpenCodeInfiniteMode } from "@openbot/contracts/team-protocol/opencode-infinite-v10";
 import { Button, Text } from "@openbot/ui";
 import type { ProviderAccountActions } from "@openbot/ui/components/provider-accounts";
@@ -609,6 +609,8 @@ function ProviderSettingsDialogs(props: {
 
 
 export interface OpenCodeInfiniteSettingsApi {
+  settings: () => Promise<OpenCodeInfiniteSettings>;
+  saveSettings: (settings: OpenCodeInfiniteSettings) => Promise<OpenCodeInfiniteSettings>;
   status: () => Promise<OpenCodeInfiniteSnapshot>;
   rotate: () => Promise<OpenCodeInfiniteActionResult>;
   checkIp: () => Promise<OpenCodeInfiniteActionResult>;
@@ -620,8 +622,38 @@ export interface OpenCodeInfiniteSettingsApi {
 function OpenCodeInfiniteSettings(props: { api: OpenCodeInfiniteSettingsApi }) {
   const { t, errorMessage } = useText();
   const [snapshot, setSnapshot] = createSignal<OpenCodeInfiniteSnapshot | null>(null);
+  const [settings, setSettings] = createSignal<OpenCodeInfiniteSettings>({ enabled: false, sidecarPath: null });
+  const [sidecarPath, setSidecarPath] = createSignal("");
+  const [settingsBusy, setSettingsBusy] = createSignal(false);
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal("");
+
+  async function loadSettings(): Promise<void> {
+    try {
+      const value = await props.api.settings();
+      setSettings(value);
+      setSidecarPath(value.sidecarPath ?? "");
+    } catch (cause) {
+      setError(errorMessage(cause, t("provider.infinite.failed")));
+    }
+  }
+
+  async function saveSettings(): Promise<void> {
+    if (settingsBusy()) return;
+    setSettingsBusy(true);
+    setError("");
+    try {
+      const value = await props.api.saveSettings({
+        enabled: settings().enabled,
+        sidecarPath: sidecarPath().trim() || null,
+      });
+      setSettings(value);
+    } catch (cause) {
+      setError(errorMessage(cause, t("provider.infinite.settingsFailed")));
+    } finally {
+      setSettingsBusy(false);
+    }
+  }
 
   async function refresh(): Promise<void> {
     setBusy(true);
@@ -652,11 +684,37 @@ function OpenCodeInfiniteSettings(props: { api: OpenCodeInfiniteSettingsApi }) {
 
   createEffect(() => {
     void refresh();
+    void loadSettings();
   });
 
   return (
     <section class="settings-provider-section">
       <Text>{t("provider.infinite.title")}</Text>
+      <label>
+        <input
+          type="checkbox"
+          checked={settings().enabled}
+          disabled={settingsBusy()}
+          onChange={(event) => setSettings((current) => ({ ...current, enabled: event.currentTarget.checked }))}
+        />
+        <Text>{t("provider.infinite.enabled")}</Text>
+      </label>
+      <label>
+        <Text variant="caption">{t("provider.infinite.sidecarPath")}</Text>
+        <input
+          type="text"
+          value={sidecarPath()}
+          placeholder="C:\\path\\to\\infinite-sidecar.exe"
+          disabled={settingsBusy()}
+          onInput={(event) => setSidecarPath(event.currentTarget.value)}
+        />
+      </label>
+      <div class="settings-provider-actions">
+        <Button type="button" variant="outline" size="sm" disabled={settingsBusy()} onClick={() => void saveSettings()}>
+          {t("provider.infinite.saveSettings")}
+        </Button>
+        <Text tone="muted" variant="caption">{t("provider.infinite.restartRequired")}</Text>
+      </div>
       <Text tone="muted" variant="caption">
         {snapshot()
           ? t("provider.infinite.summary", {
