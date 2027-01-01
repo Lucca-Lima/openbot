@@ -10268,7 +10268,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     Effect.runFork(this.#watchRunnerRuns().pipe(Effect.forkIn(this.#scope)));
     if (process.env.OPENBOT_OPENCODE_INFINITE_PROXY === "1") {
       this.#infiniteSidecar = new OpenCodeInfiniteSidecarManager();
-      yield* lifecycleStep("start OpenCode Infinite sidecar", () => this.#infiniteSidecar!.start());
+      yield* this.#infiniteSidecar.start().pipe(
+        Effect.mapError((cause) => new AgentLifecycleFailed({ operation: "start OpenCode Infinite sidecar", cause })),
+      );
     }
     const openCodeStartsLate = this.#providers.startsLate("opencode");
     const starting = yield* this.#providers
@@ -11174,7 +11176,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly stop = Effect.fn("AgentService.stop")(function* (this: AgentService) {
     if (this.#initialized) this.saveUnfinishedWork();
     this.#stopping = true;
-    yield* this.#infiniteSidecar?.stop() ?? Effect.void;
+    yield* (this.#infiniteSidecar?.stop() ?? Effect.void);
     this.#infiniteSidecar = null;
     this.#runners?.detach();
     yield* this.stopMeet();
