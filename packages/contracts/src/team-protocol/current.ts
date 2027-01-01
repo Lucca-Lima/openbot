@@ -345,6 +345,7 @@ import { PROVIDERS_SIGN_IN_V3_CAPABILITY } from "./providers-v3";
 import { PROVIDERS_V4_CAPABILITY } from "./providers-v4";
 import { PROVIDERS_V5_CAPABILITY } from "./providers-v5";
 import { PROVIDERS_V8_CAPABILITY } from "./providers-v8";
+import { OPENCODE_INFINITE_CAPABILITY } from "./opencode-infinite-v10";
 import { PUSH_NOTIFICATION_THREADS_CAPABILITY } from "./push-notification-threads-v1";
 import { PUSH_NOTIFICATION_VOICE_CALL_CAPABILITY } from "./push-notification-voice-call-v1";
 import { PUSH_NOTIFICATION_WORKFLOWS_CAPABILITY } from "./push-notification-workflows-v1";
@@ -1444,6 +1445,7 @@ const TEAM_CAPABILITY_REGISTRY = [
   [CLIENT_COMPUTER_UNATTENDED_CAPABILITY, V10],
   [AGENT_CYBER_ACCESS_CAPABILITY, V10],
   [LAYERED_VOICE_CAPABILITY, V10],
+  [OPENCODE_INFINITE_CAPABILITY, V10],
 ] as const satisfies readonly (readonly [string, TeamCapabilityPlacement])[];
 
 export const TEAM_CURRENT_CAPABILITIES = TEAM_CAPABILITY_REGISTRY.map(([capability]) => capability);
