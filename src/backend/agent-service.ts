@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { writeJsonFileAtomically } from "./atomic-json-file";
 import {
   AGENT_PROVIDERS,
   agentProviderDescriptor,
@@ -695,7 +696,7 @@ import type { NearWallet } from "./near-wallet";
 import type { CustomProviderConfig } from "./opencode-config";
 import { OpenCodeHost } from "./opencode-host";
 import { OpenCodeInfiniteSidecarManager } from "./opencode-infinite-sidecar-manager";
-import { readOpenCodeInfiniteSettings } from "./opencode-infinite-settings";
+import { decodeOpenCodeInfiniteSettings, OPENCODE_INFINITE_SETTINGS_FILE, readOpenCodeInfiniteSettings, type OpenCodeInfiniteSettings } from "./opencode-infinite-settings";
 import type { PasswordVault } from "./password-vault";
 import { startsOwnSandbox, workspaceOnlyRefusedText, workspaceOnlyUnavailable } from "./process-confinement";
 import {
@@ -11140,6 +11141,22 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       const delivery = this.#mailbox.getDelivery(id)?.delivery;
       return delivery?.recipientAgentId === agentId && isOneOf(UNFINISHED_DELIVERY, delivery.status);
     });
+  }
+
+  openCodeInfiniteSettings(): OpenCodeInfiniteSettings {
+    return readOpenCodeInfiniteSettings(this.#store.database.userDataPath);
+  }
+
+  openCodeInfiniteSaveSettings(settings: OpenCodeInfiniteSettings) {
+    const decoded = decodeOpenCodeInfiniteSettings({ version: 1, settings });
+    if (decoded.enabled && !decoded.sidecarPath && !process.env.INFINITE_SIDECAR) {
+      return Effect.fail(new Error("Set an absolute sidecar executable path before enabling OpenCode Infinite."));
+    }
+    return writeJsonFileAtomically(
+      join(this.#store.database.userDataPath, OPENCODE_INFINITE_SETTINGS_FILE),
+      { version: 1, settings: decoded },
+      { createDirectory: true },
+    ).pipe(Effect.map(() => decoded));
   }
 
   openCodeInfiniteSnapshot() {
