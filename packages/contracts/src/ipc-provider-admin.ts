@@ -387,3 +387,17 @@ export function decodeOpenCodeInfiniteActionResult(value: unknown): OpenCodeInfi
     ...(ip === undefined ? {} : { ip }),
   };
 }
+
+export interface OpenCodeInfiniteSettings {
+  readonly enabled: boolean;
+  readonly sidecarPath: string | null;
+}
+
+export function decodeOpenCodeInfiniteSettings(value: unknown): OpenCodeInfiniteSettings {
+  if (
+    !isDynamicRecord(value) ||
+    typeof value.enabled !== "boolean" ||
+    (value.sidecarPath !== null && (!isString(value.sidecarPath) || value.sidecarPath.length > 4096))
+  ) throw new Error("Invalid OpenCode Infinite settings.");
+  return { enabled: value.enabled, sidecarPath: value.sidecarPath };
+}
