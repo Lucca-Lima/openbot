@@ -35,6 +35,8 @@ The upstream plugin documents the control API at `127.0.0.1:18130`; all requests
 
 Windows state defaults to `%APPDATA%\\opencode-infinite-plugin`; Unix uses `$XDG_CONFIG_HOME/opencode-infinite-plugin` or `$HOME/.config/opencode-infinite-plugin`. `INFINITE_STATE_DIR` overrides the state directory. The plugin's sidecar binary is named `infinite-sidecar.exe` on Windows and `infinite-sidecar` elsewhere.
 
+Versioned plugin directories are tried newest by modification time first. This is a fallback heuristic, not an exact active-version check: OpenBot does not parse the effective OpenCode plugin configuration. Set `sidecarPath` or `INFINITE_SIDECAR` when more than one installation makes the selected binary ambiguous.
+
 The sidecar is started with no arguments by the plugin. The plugin source owns process adoption/startup, readiness polling, and cleanup. OpenBot must not kill an arbitrary process holding port 18130; it must verify the authenticated status and protocol marker before adopting it.
 
 The plugin's server hook also owns automatic free-limit retry and session resume. OpenBot will not invoke `/request-limit-recovery` or duplicate that watcher in this phase.
