@@ -126,3 +126,9 @@ Read the root `AGENTS.md`, `src/backend/AGENTS.md`, and the two OpenCode Infinit
 - Removed the three standalone backend Vitest files because root `AGENTS.md` does not permit standalone Vitest files for this feature. The existing Team API E2E coverage remains in `scripts/team-api-routes-e2e.ts` and has not been run.
 - No typecheck, lint, E2E run, or real-sidecar validation has been performed.
 - Commit `db0af45` rejects relative sidecar executable paths in the host-side Team API settings parser. Commit `a2cb10c` adds valid absolute-path and invalid relative-path cases to the existing Team API E2E script. The script has not been run.
+
+
+### Latest progress: automatic discovery enablement
+- Commit `82d1286` removes the unnecessary requirement for `sidecarPath` or `INFINITE_SIDECAR` when enabling the integration. The manager can now use its existing install-root and PATH discovery.
+- If `INFINITE_SIDECAR` is set and no explicit `sidecarPath` is saved, the service rejects a relative value before writing settings. If discovery finds no executable, host startup still fails with the manager's actionable error.
+- This fixes a mismatch between the settings save path and the documented discovery order. No runtime test has been run.
