@@ -45,7 +45,7 @@ Source contract: OpenCode Infinite `plugin/README.md`, `plugin/src/sidecar.ts`, 
 
 The OpenCode provider driver already creates ACP clients with an `extraEnv` callback. The current bridge is opt-in. Set `OPENBOT_OPENCODE_INFINITE_PROXY=1` in the OpenBot backend environment, then restart the backend. Only OpenCode ACP children receive HTTP(S)/ALL proxy values targeting `127.0.0.1:18120`; other providers and OpenCode profile-generation processes are untouched. Existing `NO_PROXY` entries are preserved and loopback is always bypassed. The ACP connection launcher already merges this callback into the child process environment, so changing the generic ACP launcher is not required.
 
-When the opt-in variable is enabled, `AgentService.initialize` starts or adopts the sidecar before provider startup. `INFINITE_SIDECAR` must point to the executable if no healthy instance is already running. On shutdown, OpenBot stops provider clients first, then terminates only the child process it spawned; an adopted sidecar is left running. If startup cannot produce a healthy protocol-2 sidecar, initialization fails before providers start. Route controls are not exposed in the UI yet.
+When the opt-in variable is enabled, `AgentService.initialize` starts or adopts the sidecar before provider startup. `INFINITE_SIDECAR` must point to the executable if no healthy instance is already running. On shutdown, OpenBot stops provider clients first, then terminates only the child process it spawned; an adopted sidecar is left running. If startup cannot produce a healthy protocol-2 sidecar, initialization fails before providers start. Manual controls now have validated desktop IPC endpoints and a Team API V10 route for joined servers. The settings UI and persisted setting are still pending.
 
 ## Validation plan
 
@@ -54,7 +54,7 @@ When the opt-in variable is enabled, `AgentService.initialize` starts or adopts 
 3. Verify that only OpenCode ACP children receive the gateway proxy variables.
 4. Verify that OpenBot's generated `OPENCODE_CONFIG_CONTENT` and plugin URLs remain unchanged.
 5. With an ACP process already running, rotate the gateway route and verify that the process continues using the new route.
-6. Verify that disabling the integration restores the original environment and direct behaviour.
+6. Verify that disabling the integration restores the original environment and direct behaviour.\n7. Run `scripts/team-api-routes-e2e.ts` and focused IPC/renderer checks when a local worktree is available.
 
 
 ## Control client surface
@@ -73,7 +73,7 @@ when the opt-in flag is enabled, and stops only a child it owns after provider c
 - `src/backend/provider-drivers.ts` injects the opt-in proxy environment into the OpenCode ACP child process only.
 - The client exposes status, options read/update, IP check, clear-burned, auto-route, mode selection, and new-IP operations.
 - `src/backend/opencode-infinite-sidecar-manager.ts` adopts a healthy protocol-2 sidecar or starts the explicitly configured executable; it never kills unknown processes.\n- `AgentService` starts the manager before provider startup and stops an owned child after provider clients shut down, only when the opt-in variable is enabled.
-- No settings schema, IPC contract, or renderer controls exist yet.
+- Desktop IPC endpoints validate all renderer inputs. Joined-server requests use the `opencode-infinite-control` V10 capability and execute on the host.\n- No persisted setting or renderer controls exist yet.
 - Do not claim that tests pass. No local test or typecheck run has been confirmed for this branch.
 
 ## License and distribution
@@ -92,9 +92,9 @@ The OpenBot repository uses PolyForm Noncommercial 1.0.0. The upstream OpenCode 
 - It shares concurrent start calls and waits up to 20 seconds for readiness.
 - Public lifecycle operations return Effect values and can be composed into the backend's managed runtime.
 
-The manager is constructed by `AgentService` only when `OPENBOT_OPENCODE_INFINITE_PROXY=1`. Startup is awaited before provider startup, and shutdown happens after provider clients stop. The default remains no sidecar startup. The manager is not exposed through IPC or settings. Automatic discovery of the OpenCode plugin's package directory is not implemented; the upstream plugin's own candidate paths are relative to its package root and must not be guessed from OpenBot's installation directory.
+The manager is constructed by `AgentService` only when `OPENBOT_OPENCODE_INFINITE_PROXY=1`. Startup is awaited before provider startup, and shutdown happens after provider clients stop. The default remains no sidecar startup. Manual operations are exposed through validated IPC and the V10 host route; the settings UI is not connected yet. Automatic discovery of the OpenCode plugin's package directory is not implemented; the upstream plugin's own candidate paths are relative to its package root and must not be guessed from OpenBot's installation directory.
 
 Upstream reference: `plugin/src/sidecar.ts` resolves `INFINITE_SIDECAR`, then package-relative `sidecar/bin`, `sidecar/target/release`, and `sidecar/target/debug` paths. OpenBot currently supports only the explicit executable override until a reliable plugin-root discovery strategy is implemented.
 
 
-The sidecar manager now also exposes authenticated Effect operations for reading its status/options and invoking manual actions (`new-ip`, IP check, clear burned entries, mode selection, and auto-route). `AgentService` exposes corresponding backend methods. These methods are not yet registered in desktop IPC or surfaced in the renderer; callers cannot use them from the settings UI yet.
+The sidecar manager exposes authenticated Effect operations for status/options and manual actions. `AgentService`, desktop IPC, and the V10 Team API now expose the supported controls. The IPC and host route return only the status fields needed by the UI; the raw options object, gate URL, and control token are not sent to the renderer. The settings UI and persisted setting remain pending.
