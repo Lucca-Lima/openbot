@@ -11487,11 +11487,18 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       this.#queue.dispose();
       this.#planContinuation.dispose();
       this.#browser.clearControls();
-      yield* Effect.forEach(clients, (client) => client.stop().pipe(Effect.catch(() => Effect.void)), {
-        concurrency: "unbounded",
-        discard: true,
+      const stopped = yield* Effect.forEach(
+        clients,
+        (client) =>
+          client.stop().pipe(
+            Effect.as(true),
+            Effect.catch(() => Effect.succeed(false)),
+          ),
+        { concurrency: "unbounded" },
+      );
+      clients.forEach((client, index) => {
+        if (stopped[index]) clientsToStop.delete(client);
       });
-      clientsToStop.clear();
       this.#tasks.dispose();
       yield* this.#warmGenerations.dispose();
       yield* this.#openCodeHost.close();
