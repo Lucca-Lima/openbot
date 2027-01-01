@@ -114,3 +114,5 @@ Read the root `AGENTS.md`, `src/backend/AGENTS.md`, and the two OpenCode Infinit
 - The manager checks version directories matching `x.y.z` or `x.y.z-n`, newest modification time first, then the legacy `plugin` directory. Each is checked at `sidecar/bin`, `sidecar/target/release`, and `sidecar/target/debug`.
 - This follows the upstream updater's documented `versions/<version>/plugin` registration layout. Custom install roots still require an explicit path.
 - No tests, typecheck, lint, or real-sidecar validation have been run.
+
+- Commit `0708e18` adds support for the upstream Unix updater's `INFINITE_INSTALL_DIR` install-root override. An absolute override is checked before the platform default; relative values are ignored.
