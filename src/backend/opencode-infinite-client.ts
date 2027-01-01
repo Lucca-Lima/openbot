@@ -165,6 +165,7 @@ export class OpenCodeInfiniteClient {
           ...(body === undefined ? {} : { "content-type": "application/json" }),
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        redirect: "error",
         signal: AbortSignal.timeout(5_000),
       });
     } catch (error) {
