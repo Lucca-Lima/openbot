@@ -1,4 +1,8 @@
+import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { EventEmitter } from "node:events";
+import type { ChildProcess } from "node:child_process";
 import { Effect } from "effect";
 import { describe, expect, it, vi } from "vitest";
 import { OpenCodeInfiniteClient } from "./opencode-infinite-client";
@@ -134,6 +138,67 @@ describe("OpenCodeInfiniteSidecarManager", () => {
     expect(healthChecks).toBe(1);
   });
 
+
+  it("starts the configured sidecar, reports ownership, and stops only its child", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "openbot-infinite-"));
+    const executable = join(directory, "infinite-sidecar");
+    await writeFile(executable, "#!/bin/sh\\nexit 0\\n");
+    await chmod(executable, 0o755);
+    const child = new EventEmitter() as ChildProcess;
+    const kill = vi.fn(() => true);
+    child.kill = kill;
+    const spawnProcess = vi.fn(() => child);
+    let healthChecks = 0;
+    const status = {
+      ok: true,
+      mode: "AUTO",
+      active: "WARP",
+      ip: "203.0.113.10",
+      rotating: false,
+      recovering: false,
+      gate: "http://127.0.0.1:18120",
+      controlProtocol: 2,
+    };
+    const client = {
+      isHealthy: async () => ++healthChecks > 1,
+      getStatus: async () => status,
+    } as unknown as OpenCodeInfiniteClient;
+    const manager = new OpenCodeInfiniteSidecarManager({ client, binaryPath: executable, spawnProcess });
+
+    try {
+      await expect(Effect.runPromise(manager.start())).resolves.toEqual({ kind: "owned", status });
+      expect(spawnProcess).toHaveBeenCalledOnce();
+      Effect.runSync(manager.stop());
+      expect(kill).toHaveBeenCalledOnce();
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("does not kill a sidecar that was already running and adopted", async () => {
+    const kill = vi.fn(() => true);
+    const spawnProcess = vi.fn();
+    const status = {
+      ok: true,
+      mode: "AUTO",
+      active: "WARP",
+      ip: "203.0.113.10",
+      rotating: false,
+      recovering: false,
+      gate: "http://127.0.0.1:18120",
+      controlProtocol: 2,
+    };
+    const client = {
+      isHealthy: async () => true,
+      getStatus: async () => status,
+    } as unknown as OpenCodeInfiniteClient;
+    const manager = new OpenCodeInfiniteSidecarManager({ client, binaryPath: "/unused", spawnProcess });
+
+    await expect(Effect.runPromise(manager.start())).resolves.toEqual({ kind: "adopted", status });
+    Effect.runSync(manager.stop());
+    expect(spawnProcess).not.toHaveBeenCalled();
+    expect(kill).not.toHaveBeenCalled();
+  });
 
   it("rejects a directory supplied as the sidecar executable", async () => {
     const client = {
