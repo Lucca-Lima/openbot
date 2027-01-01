@@ -662,9 +662,8 @@ function wireSnapshotV5(snapshot: ProviderRuntimeSnapshot): WireProviderRuntimeS
 
 function infiniteMode(body: DynamicRecord): OpenCodeInfiniteMode {
   const mode = body.mode;
-  if (typeof mode !== "string" || !OPENCODE_INFINITE_MODES.includes(mode as OpenCodeInfiniteMode))
-    throw new Error("Invalid OpenCode Infinite mode.");
-  return mode as OpenCodeInfiniteMode;
+  if (!isOneOf(OPENCODE_INFINITE_MODES, mode)) throw new Error("Invalid OpenCode Infinite mode.");
+  return mode;
 }
 
 function infiniteBoolean(body: DynamicRecord): boolean {
