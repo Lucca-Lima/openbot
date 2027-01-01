@@ -11162,8 +11162,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (settings.sidecarPath !== null && !isAbsolute(settings.sidecarPath)) {
       return Effect.fail(new Error("OpenCode Infinite sidecar path must be absolute."));
     }
-    if (decoded.enabled && !decoded.sidecarPath && !process.env.INFINITE_SIDECAR) {
-      return Effect.fail(new Error("Set an absolute sidecar executable path before enabling OpenCode Infinite."));
+    const environmentSidecarPath = process.env.INFINITE_SIDECAR?.trim();
+    if (decoded.enabled && !decoded.sidecarPath && environmentSidecarPath && !isAbsolute(environmentSidecarPath)) {
+      return Effect.fail(new Error("The INFINITE_SIDECAR path must be absolute."));
     }
     return writeJsonFileAtomically(
       join(this.#store.database.userDataPath, OPENCODE_INFINITE_SETTINGS_FILE),
