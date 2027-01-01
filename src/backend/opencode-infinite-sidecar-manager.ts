@@ -1,4 +1,6 @@
-import { access } from "node:fs/promises";
+import { access, stat } from "node:fs/promises";
+import { constants as fsConstants } from "node:fs";
+import { isAbsolute } from "node:path";
 import { spawn, type ChildProcess } from "node:child_process";
 import { Effect } from "effect";
 import { OpenCodeInfiniteClient, type OpenCodeInfiniteStatus } from "./opencode-infinite-client";
@@ -47,7 +49,14 @@ export class OpenCodeInfiniteSidecarManager {
     if (!this.#binaryPath) {
       throw new Error("OpenCode Infinite sidecar is not running. Set INFINITE_SIDECAR to its executable path to allow OpenBot to start it.");
     }
-    await access(this.#binaryPath);
+    if (!isAbsolute(this.#binaryPath)) {
+      throw new Error("OpenCode Infinite sidecar path must be absolute.");
+    }
+    const binaryInfo = await stat(this.#binaryPath);
+    if (!binaryInfo.isFile()) {
+      throw new Error("OpenCode Infinite sidecar path must point to a file.");
+    }
+    await access(this.#binaryPath, process.platform === "win32" ? undefined : fsConstants.X_OK);
     if (this.#stopped) return { kind: "stopped" };
 
     const child = spawn(this.#binaryPath, [], {
