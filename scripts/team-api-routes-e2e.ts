@@ -18221,8 +18221,8 @@ try {
         field(status.body, "mode") === "AUTO" &&
         field(status.body, "ip") === "203.0.113.10" &&
         field(status.body, "controlProtocol") === 2 &&
-        !Object.hasOwn(status.body as object, "options") &&
-        !Object.hasOwn(status.body as object, "gate"),
+        field(status.body, "options") === undefined &&
+        field(status.body, "gate") === undefined,
       summary(status),
     );
     const rotated = await call("POST", OPENCODE_INFINITE_ROUTES.rotate, { ...v10, json: {} });
@@ -18251,6 +18251,9 @@ try {
         autoRoute.status === 200 &&
         invalidMode.status === 400 &&
         member.status === 403 &&
+        isDeepStrictEqual(callsOf("openCodeInfiniteRotate"), [[]]) &&
+        isDeepStrictEqual(callsOf("openCodeInfiniteCheckIp"), [[]]) &&
+        isDeepStrictEqual(callsOf("openCodeInfiniteClearBurned"), [[]]) &&
         isDeepStrictEqual(callsOf("openCodeInfiniteSetMode"), [["TOR"]]) &&
         isDeepStrictEqual(callsOf("openCodeInfiniteSetAutoRoute"), [[true]]),
       [summary(rotated), summary(checked), summary(cleared), summary(mode), summary(autoRoute), summary(invalidMode), summary(member)],
