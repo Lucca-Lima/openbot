@@ -83,6 +83,7 @@ function controlUrl(value = DEFAULT_CONTROL_URL): URL {
  */
 export function openCodeInfiniteProxyEnvironment(
   env: Readonly<Record<string, string | undefined>> = process.env,
+  platform: NodeJS.Platform = process.platform,
 ): Record<string, string> {
   if (env.OPENBOT_OPENCODE_INFINITE_PROXY !== "1") return {};
   const proxyUrl = "http://127.0.0.1:18120";
@@ -93,7 +94,7 @@ export function openCodeInfiniteProxyEnvironment(
   };
   // On Unix, lowercase names may take precedence in proxy-from-env consumers.
   // Avoid duplicate case variants in Windows environment blocks.
-  if (process.platform !== "win32") {
+  if (platform !== "win32") {
     proxyEnvironment.http_proxy = proxyUrl;
     proxyEnvironment.https_proxy = proxyUrl;
     proxyEnvironment.all_proxy = proxyUrl;
