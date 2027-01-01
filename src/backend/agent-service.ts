@@ -10465,7 +10465,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     Effect.runFork(this.#watchRunnerRuns().pipe(Effect.forkIn(this.#scope)));
     const infiniteSettings = readOpenCodeInfiniteSettings(this.#store.database.userDataPath);
     if (infiniteSettings.enabled) {
-      const sidecar = new OpenCodeInfiniteSidecarManager({ binaryPath: infiniteSettings.sidecarPath });
+      const sidecar = new OpenCodeInfiniteSidecarManager({ binaryPath: infiniteSettings.sidecarPath ?? undefined });
       this.#infiniteSidecar = sidecar;
       yield* sidecar.start().pipe(
         Effect.mapError((cause) => new AgentLifecycleFailed({ operation: "start OpenCode Infinite sidecar", cause })),
