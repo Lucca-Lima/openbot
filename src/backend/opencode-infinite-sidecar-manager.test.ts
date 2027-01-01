@@ -248,6 +248,51 @@ describe("OpenCodeInfiniteSidecarManager", () => {
     }
   });
 
+  it("cancels force-kill escalation when the owned child exits gracefully", async () => {
+    vi.useFakeTimers();
+    const directory = await mkdtemp(join(tmpdir(), "openbot-infinite-graceful-stop-"));
+    const executable = join(directory, "infinite-sidecar");
+    await writeFile(executable, "#!/bin/sh\nexit 0\n");
+    await chmod(executable, 0o755);
+    const child = new EventEmitter() as unknown as ChildProcess;
+    Object.defineProperties(child, {
+      exitCode: { value: null, writable: true },
+      signalCode: { value: null, writable: true },
+    });
+    const kill = vi.fn(() => true);
+    child.kill = kill;
+    const health = deferred<boolean>();
+    let healthChecks = 0;
+    const client = {
+      isHealthy: () => (++healthChecks === 1 ? Promise.resolve(false) : health.promise),
+    } as unknown as OpenCodeInfiniteClient;
+    const spawned = deferred<void>();
+    const manager = new OpenCodeInfiniteSidecarManager({
+      client,
+      binaryPath: executable,
+      spawnProcess: vi.fn(() => {
+        spawned.resolve();
+        return child;
+      }) as unknown as typeof import("node:child_process").spawn,
+      stopGracePeriodMs: 50,
+    });
+
+    try {
+      const starting = Effect.runPromise(manager.start());
+      await spawned.promise;
+      Effect.runSync(manager.stop());
+      expect(kill).toHaveBeenCalledWith("SIGTERM");
+      child.emit("exit", 0, null);
+      health.resolve(false);
+      await expect(starting).resolves.toEqual({ kind: "stopped" });
+      await vi.advanceTimersByTimeAsync(50);
+      expect(kill).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it("keeps the force-kill fallback if graceful signalling throws", async () => {
     vi.useFakeTimers();
     const directory = await mkdtemp(join(tmpdir(), "openbot-infinite-signal-error-"));
