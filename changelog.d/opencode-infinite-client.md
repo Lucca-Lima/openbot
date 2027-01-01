@@ -13,3 +13,6 @@ The sidecar manager also checks the upstream installer’s standard plugin direc
 An absolute `INFINITE_INSTALL_DIR` is also checked before the default plugin install root, matching the Unix updater's custom install-root override. Relative values are ignored. Custom plugin-entry paths still use the explicit executable override.
 
 The versioned updater folders are checked newest first, followed by the legacy plugin directory. Empty install-path environment values are treated as unset, and non-absolute install roots are ignored. This change has not been validated by tests or a real sidecar run.
+
+
+Explicit sidecar executable overrides are trimmed before path validation. The versioned install lookup is documented as a modification-time heuristic, not an exact active-plugin selection. Standalone backend Vitest files were removed to follow the repository test policy; the existing Team API E2E coverage remains unrun.
