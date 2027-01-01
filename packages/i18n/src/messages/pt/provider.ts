@@ -495,6 +495,11 @@ export const messages = {
   "provider.settings.disconnectLocalOnly":
     "O OpenBot desconecta o {provider} neste computador. A CLI do {provider} no seu terminal mantém o próprio login.",
   "provider.settings.updateAll": "Atualizar tudo",
+  "provider.infinite.enabled": "Activar o Infinite neste servidor",
+  "provider.infinite.sidecarPath": "Caminho do executável sidecar",
+  "provider.infinite.saveSettings": "Guardar definições de arranque",
+  "provider.infinite.settingsFailed": "Não foi possível guardar as definições do Infinite.",
+  "provider.infinite.restartRequired": "Reinicie este servidor para aplicar as alterações de arranque.",
   "provider.infinite.title": "OpenCode Infinite",
   "provider.infinite.summary": "Modo: {mode} · Rota: {active} · IP: {ip}",
   "provider.infinite.loading": "A carregar o estado do Infinite…",
