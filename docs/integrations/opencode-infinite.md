@@ -49,7 +49,7 @@ The sidecar lifecycle is not yet managed by OpenBot: this bridge requires the us
 
 ## Validation plan
 
-1. Unit-test proxy environment filtering and `NO_PROXY` preservation.
+1. Unit-test proxy environment filtering, `NO_PROXY` preservation, Windows casing, token authentication, and protocol compatibility.
 2. Test sidecar startup, readiness, token handling, and clean shutdown on Windows.
 3. Verify that only OpenCode ACP children receive the gateway proxy variables.
 4. Verify that OpenBot's generated `OPENCODE_CONFIG_CONTENT` and plugin URLs remain unchanged.
