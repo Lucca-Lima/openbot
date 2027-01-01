@@ -89,6 +89,7 @@ The OpenBot repository uses PolyForm Noncommercial 1.0.0. The upstream OpenCode 
 - It records the child process it spawned and only terminates that exact child.
 - It never probes a listener PID, kills a process by port, or calls the sidecar's global `/stop` endpoint.
 - It shares concurrent start calls and waits up to 20 seconds for readiness.
+- Public lifecycle operations return Effect values and can be composed into the backend's managed runtime.
 
 This is groundwork only. The manager is not yet constructed by `AgentService`, is not tied to the managed Effect runtime, and is not exposed through IPC or settings. The default remains no sidecar startup. Automatic discovery of the OpenCode plugin's package directory is not implemented; the upstream plugin's own candidate paths are relative to its package root and must not be guessed from OpenBot's installation directory.
 
