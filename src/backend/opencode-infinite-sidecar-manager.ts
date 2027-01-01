@@ -1,5 +1,6 @@
 import { access } from "node:fs/promises";
 import { spawn, type ChildProcess } from "node:child_process";
+import { Effect } from "effect";
 import { OpenCodeInfiniteClient, type OpenCodeInfiniteStatus } from "./opencode-infinite-client";
 
 const START_TIMEOUT_MS = 20_000;
@@ -22,13 +23,18 @@ export class OpenCodeInfiniteSidecarManager {
     this.#binaryPath = options.binaryPath ?? process.env.INFINITE_SIDECAR;
   }
 
-  start(): Promise<OpenCodeInfiniteSidecarState> {
-    if (this.#stopped) return Promise.resolve({ kind: "stopped" });
-    if (this.#starting) return this.#starting;
-    this.#starting = this.#startOnce().finally(() => {
-      this.#starting = null;
+  start(): Effect.Effect<OpenCodeInfiniteSidecarState, Error> {
+    return Effect.tryPromise({
+      try: () => {
+        if (this.#stopped) return Promise.resolve({ kind: "stopped" as const });
+        if (this.#starting) return this.#starting;
+        this.#starting = this.#startOnce().finally(() => {
+          this.#starting = null;
+        });
+        return this.#starting;
+      },
+      catch: (error) => (error instanceof Error ? error : new Error(String(error))),
     });
-    return this.#starting;
   }
 
   async #startOnce(): Promise<OpenCodeInfiniteSidecarState> {
@@ -83,20 +89,25 @@ export class OpenCodeInfiniteSidecarManager {
     throw new Error("OpenCode Infinite sidecar did not become healthy within 20 seconds.");
   }
 
-  state(): Promise<OpenCodeInfiniteSidecarState> {
-    if (this.#stopped) return Promise.resolve({ kind: "stopped" });
-    return this.#client.isHealthy().then(async (healthy) => {
-      if (!healthy) return { kind: "stopped" } as const;
-      const status = await this.#client.getStatus();
-      return this.#child ? { kind: "owned", status } : { kind: "adopted", status };
+  state(): Effect.Effect<OpenCodeInfiniteSidecarState, Error> {
+    return Effect.tryPromise({
+      try: async () => {
+        if (this.#stopped) return { kind: "stopped" } as const;
+        if (!(await this.#client.isHealthy())) return { kind: "stopped" } as const;
+        const status = await this.#client.getStatus();
+        return this.#child ? { kind: "owned", status } : { kind: "adopted", status };
+      },
+      catch: (error) => (error instanceof Error ? error : new Error(String(error))),
     });
   }
 
-  stop(): void {
-    if (this.#stopped) return;
-    this.#stopped = true;
-    const child = this.#child;
-    if (child) this.#stopOwnedChild(child);
+  stop(): Effect.Effect<void> {
+    return Effect.sync(() => {
+      if (this.#stopped) return;
+      this.#stopped = true;
+      const child = this.#child;
+      if (child) this.#stopOwnedChild(child);
+    });
   }
 
   #stopOwnedChild(child: ChildProcess): void {
