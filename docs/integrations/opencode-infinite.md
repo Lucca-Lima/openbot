@@ -23,17 +23,23 @@ This document records the integration boundary for the first implementation. It 
 6. Do not start the sidecar or change network routing by default until the user enables the integration.
 7. Do not implement automatic quota recovery in this phase. OpenBot remains responsible for its own usage-limit events.
 
-## Required sidecar contract before runtime implementation
+## Confirmed sidecar contract (plugin source)
 
-The implementation must be based on the actual sidecar source/API, not assumptions. Confirm:
+The upstream plugin documents the control API at `127.0.0.1:18130`; all requests require `Authorization: Bearer <token>`. The sidecar creates a 64-character lowercase-hex `control.token` in its state directory.
 
-- Supported startup arguments and platform-specific binary names.
-- Whether the sidecar can run its routing engine without the OpenCode host/SSE recovery watcher.
-- How the control token is created, stored, and rotated.
-- Exact response schema for the environment endpoint and which proxy variables it returns.
-- Exact status, mode-selection, start, stop, and route-rotation endpoints and request bodies.
-- Readiness and shutdown semantics, including what happens if another process already owns the ports.
-- How binaries and supporting assets are licensed, built, checksummed, and distributed.
+- `GET /status`: status, including mode, active route, proxy, exit IP, rotating/recovering flags, gate/control addresses and `controlProtocol`.
+- `GET /env`: proxy environment plus Auto JB/OpenCode configuration. OpenBot must filter this response and must never copy `OPENCODE_CONFIG_CONTENT` or Auto JB variables.
+- `POST /mode?mode=AUTO|WARP|TOR|PROXY|SOCKS|MULLVAD|WINDSCRIBE|PSIPHON|LANTERN|URNETWORK|NONE`: select a route.
+- `POST /new-ip` (or `/rotate`): request a new exit.
+- `POST /stop`: stop helper processes and the sidecar.
+
+Windows state defaults to `%APPDATA%\\opencode-infinite-plugin`; Unix uses `$XDG_CONFIG_HOME/opencode-infinite-plugin` or `$HOME/.config/opencode-infinite-plugin`. `INFINITE_STATE_DIR` overrides the state directory. The plugin's sidecar binary is named `infinite-sidecar.exe` on Windows and `infinite-sidecar` elsewhere.
+
+The sidecar is started with no arguments by the plugin. The plugin source owns process adoption/startup, readiness polling, and cleanup. OpenBot must not kill an arbitrary process holding port 18130; it must verify the authenticated status and protocol marker before adopting it.
+
+The plugin's server hook also owns automatic free-limit retry and session resume. OpenBot will not invoke `/request-limit-recovery` or duplicate that watcher in this phase.
+
+Source contract: OpenCode Infinite `plugin/README.md`, `plugin/src/sidecar.ts`, and `plugin/src/control.ts`.
 
 ## OpenBot integration points
 
