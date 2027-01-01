@@ -84,6 +84,8 @@ Read the root `AGENTS.md`, `src/backend/AGENTS.md`, and the two OpenCode Infinit
 
 ### Latest progress: shutdown ordering hardening
 - Commit `1429c20` snapshots active provider clients and releases profile-client tracking before shutdown begins. The normal provider-disposal result is merged into that set.
-- The normal shutdown path stops the collected clients and removes only clients whose stop operations succeed. If an earlier shutdown step fails, or a client stop operation fails, the `finally` path retries the remaining captured clients before stopping the Infinite sidecar and restoring the inherited proxy opt-in.
+- The normal shutdown path stops the collected clients and removes only clients whose stop operations succeed. If an earlier shutdown step fails, or a client stop operation fails, the `finally` path retries the remaining captured clients before stopping the Infinite sidecar. The inherited proxy opt-in is restored in a finalizer even if sidecar shutdown fails.
 - Commit `8a1035c` removes inline comments from the changed code to follow repository guidance.
 - This is a source-level change only. No tests, typecheck, lint, or real-sidecar run has been performed. The manager's existing unit tests may need consolidation into an approved E2E path; root `AGENTS.md` prefers E2E coverage and restricts standalone Vitest files.
+
+- Commit `924f61c` moves inherited proxy-environment restoration into an Effect finalizer. A sidecar-stop failure no longer skips restoration.
