@@ -18226,6 +18226,12 @@ try {
       protocol: TEAM_PROTOCOL_V10,
       capabilities: [OPENCODE_INFINITE_CAPABILITY, OPENCODE_INFINITE_SETTINGS_CAPABILITY],
     };
+    const runtimeOnly = {
+      token: adaToken,
+      protocol: TEAM_PROTOCOL_V10,
+      capabilities: [OPENCODE_INFINITE_CAPABILITY],
+    };
+    const unsupportedSettings = await call("POST", OPENCODE_INFINITE_ROUTES.settings, { ...runtimeOnly, json: {} });
     const startupSettings = await call("POST", OPENCODE_INFINITE_ROUTES.settings, { ...v10, json: {} });
     const savedStartupSettings = await call("POST", OPENCODE_INFINITE_ROUTES.saveSettings, {
       ...v10,
@@ -18245,8 +18251,9 @@ try {
         savedStartupSettings.status === 200 &&
         field(savedStartupSettings.body, "enabled") === true &&
         memberSettings.status === 403 &&
+        unsupportedSettings.status === 400 &&
         isDeepStrictEqual(callsOf("openCodeInfiniteSaveSettings"), [[{ enabled: true, sidecarPath: "C:\\OpenCode\\infinite-sidecar.exe" }]]),
-      [summary(startupSettings), summary(savedStartupSettings), summary(memberSettings)],
+      [summary(startupSettings), summary(savedStartupSettings), summary(memberSettings), summary(unsupportedSettings)],
     );
     check(
       "an admin reads only the public Infinite status fields from the host",
