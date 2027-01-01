@@ -43,7 +43,7 @@ Continue the OpenCode Infinite integration in this fork. Keep the integration li
 ## Required next steps
 
 1. Review the upstream GPL-3.0-only terms against this repository's PolyForm Noncommercial 1.0.0 license. Do not copy upstream source or bundle its binary before a maintainer approves the distribution model.
-2. `AgentService` reads `openbot-opencode-infinite-v1.json` from the database user-data directory. It starts or adopts the sidecar before provider startup when `settings.enabled` is true, and stops only an owned child after provider clients stop. Keep this order when changing shutdown.
+2. `AgentService` reads `openbot-opencode-infinite-v1.json` from the database user-data directory. It starts or adopts the sidecar before provider startup when `settings.enabled` is true, and stops only an owned child after provider clients stop, escalating from `SIGTERM` to `SIGKILL` after a 1.5-second grace period if needed. Keep this order when changing shutdown.
 3. Implement reliable OpenCode plugin-root discovery for each OS. Do not guess paths from OpenBot's installation directory; keep `INFINITE_SIDECAR` as the explicit override.
 4. Decide whether an enabled-but-missing sidecar should fail backend initialization or degrade by disabling the proxy bridge. Current behaviour is fail-fast before providers start; the default remains disabled.
 5. Validate the settings UI, Team API settings routes, and restart behaviour. The UI uses the selected host's scoped IPC/Team API path.
