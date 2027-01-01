@@ -22,10 +22,10 @@ import {
   type UnreadableCustomProvider,
   type UpdateCustomProviderInput,
 } from "@openbot/contracts/ipc";
-import { Button, Text } from "@openbot/ui";
-import type { ProviderAccountActions } from "@openbot/ui/components/provider-accounts";
 import type { OpenCodeInfiniteActionResult, OpenCodeInfiniteSnapshot } from "@openbot/contracts/ipc-provider-admin";
 import { OPENCODE_INFINITE_MODES, type OpenCodeInfiniteMode } from "@openbot/contracts/team-protocol/opencode-infinite-v10";
+import { Button, Text } from "@openbot/ui";
+import type { ProviderAccountActions } from "@openbot/ui/components/provider-accounts";
 import { servesCustomProvider } from "@openbot/ui/components/provider-row";
 import type { AccountUsageProviderRow } from "@openbot/ui/features/account/account-usage-view";
 import {
