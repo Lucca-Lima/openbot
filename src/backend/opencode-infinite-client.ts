@@ -85,14 +85,20 @@ export function openCodeInfiniteProxyEnvironment(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): Record<string, string> {
   if (env.OPENBOT_OPENCODE_INFINITE_PROXY !== "1") return {};
-  return filterOpenCodeInfiniteProxyEnvironment(
-    {
-      HTTP_PROXY: "http://127.0.0.1:18120",
-      HTTPS_PROXY: "http://127.0.0.1:18120",
-      ALL_PROXY: "http://127.0.0.1:18120",
-    },
-    env,
-  );
+  const proxyUrl = "http://127.0.0.1:18120";
+  const proxyEnvironment: Record<string, unknown> = {
+    HTTP_PROXY: proxyUrl,
+    HTTPS_PROXY: proxyUrl,
+    ALL_PROXY: proxyUrl,
+  };
+  // On Unix, lowercase names may take precedence in proxy-from-env consumers.
+  // Avoid duplicate case variants in Windows environment blocks.
+  if (process.platform !== "win32") {
+    proxyEnvironment.http_proxy = proxyUrl;
+    proxyEnvironment.https_proxy = proxyUrl;
+    proxyEnvironment.all_proxy = proxyUrl;
+  }
+  return filterOpenCodeInfiniteProxyEnvironment(proxyEnvironment, env);
 }
 
 /** Keep only proxy variables; never pass Infinite's OpenCode config or other host settings to ACP. */
