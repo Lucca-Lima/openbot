@@ -35,7 +35,7 @@ Continue the OpenCode Infinite integration in this fork. Keep the integration li
 
 ## Not implemented
 
-- Automatic discovery of the OpenCode plugin package root. The manager supports persisted `sidecarPath`, `INFINITE_SIDECAR`, and a platform-specific executable lookup on `PATH`, and can adopt a healthy local instance.
+- Arbitrary OpenCode plugin-config discovery. The manager supports persisted `sidecarPath`, `INFINITE_SIDECAR`, the upstream installer’s standard plugin directory on Windows and Unix, and a platform-specific executable lookup on `PATH`; it can also adopt a healthy local instance.
 - Persisted startup setting file and host-scoped settings UI editor for enable/path are implemented. Saving requires a host restart.
 - End-to-end verification with a real Infinite sidecar.
 - Confirmed local tests, typecheck, or lint results. Team API E2E coverage has been added but not run.
@@ -44,7 +44,7 @@ Continue the OpenCode Infinite integration in this fork. Keep the integration li
 
 1. Review the upstream GPL-3.0-only terms against this repository's PolyForm Noncommercial 1.0.0 license. Do not copy upstream source or bundle its binary before a maintainer approves the distribution model.
 2. `AgentService` reads `openbot-opencode-infinite-v1.json` from the database user-data directory. It starts or adopts the sidecar before provider startup when `settings.enabled` is true, and stops only an owned child after provider clients stop, escalating from `SIGTERM` to `SIGKILL` after a 1.5-second grace period if needed. Keep this order when changing shutdown.
-3. If plugin-root discovery is pursued, derive it from a verified OpenCode plugin installation source for each OS. Do not guess paths from OpenBot's installation directory; keep `sidecarPath`, `INFINITE_SIDECAR`, and PATH lookup as supported fallbacks.
+3. If support for custom or versioned plugin installation directories is needed, resolve the configured plugin entry from OpenCode's effective config with its own supported parser. Do not guess paths from OpenBot's installation directory; keep `sidecarPath`, `INFINITE_SIDECAR`, the standard install layout, and PATH lookup as supported fallbacks.
 4. Decide whether an enabled-but-missing sidecar should fail backend initialization or degrade by disabling the proxy bridge. Current behaviour is fail-fast before providers start; the default remains disabled.
 5. Validate the settings UI, Team API settings routes, and restart behaviour. The UI uses the selected host's scoped IPC/Team API path.
 6. The V10 Team API runtime controls and the separate `opencode-infinite-settings-v1` capability/routes are implemented with scoped desktop IPC. Older hosts that only advertise `opencode-infinite-control` keep runtime controls and do not expose the new settings editor. Keep remote calls on the selected server host; never fall back to the local sidecar. The status response excludes raw options, gate URL, and control token.
@@ -98,3 +98,12 @@ Read the root `AGENTS.md`, `src/backend/AGENTS.md`, and the two OpenCode Infinit
 - Windows lookup uses `infinite-sidecar.exe`; macOS/Linux lookup uses `infinite-sidecar`. Candidates must be regular files, and Unix candidates must be executable.
 - Automatic OpenCode plugin package-root discovery remains unimplemented. No plugin cache or application installation paths are guessed.
 - No test, typecheck, lint, or real-sidecar run has been performed for this change.
+
+
+### Latest progress: standard plugin install discovery
+- Commits `ef2bb51` and `69f3376` add discovery of the default upstream plugin install directory between `INFINITE_SIDECAR` and PATH lookup.
+- Windows: `%LOCALAPPDATA%\\Programs\\opencode-infinite-plugin\\plugin\\sidecar\\...`, with `USERPROFILE` as the base fallback used by the installer.
+- Unix: `${XDG_DATA_HOME:-~/.local/share}/opencode-infinite-plugin/plugin/sidecar/...`.
+- Within the plugin sidecar directory, lookup checks `bin`, `target/release`, then `target/debug`. It requires an absolute data directory and validates the executable file and Unix execute permission.
+- Custom install paths and versioned plugin roots are not guessed or scanned. Configure `sidecarPath` or `INFINITE_SIDECAR` for those layouts.
+- No tests, typecheck, lint, or real-sidecar validation have been run.
