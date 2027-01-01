@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   filterOpenCodeInfiniteProxyEnvironment,
+  openCodeInfiniteProxyEnvironment,
   openCodeInfiniteStateDirectory,
   openCodeInfiniteTokenPath,
 } from "./opencode-infinite-client";
@@ -76,5 +77,27 @@ describe("OpenCode Infinite state paths", () => {
     expect(openCodeInfiniteStateDirectory({ HOME: "/home/test" }, "linux")).toBe(
       "/home/test/.config/opencode-infinite-plugin",
     );
+  });
+});
+
+describe("openCodeInfiniteProxyEnvironment", () => {
+  it("does not alter ACP networking unless explicitly enabled", () => {
+    expect(openCodeInfiniteProxyEnvironment({})).toEqual({});
+    expect(openCodeInfiniteProxyEnvironment({ OPENBOT_OPENCODE_INFINITE_PROXY: "0" })).toEqual({});
+  });
+
+  it("routes only the opted-in OpenCode process through the stable local gateway", () => {
+    expect(
+      openCodeInfiniteProxyEnvironment({
+        OPENBOT_OPENCODE_INFINITE_PROXY: "1",
+        NO_PROXY: "internal.example",
+      }),
+    ).toEqual({
+      HTTP_PROXY: "http://127.0.0.1:18120",
+      HTTPS_PROXY: "http://127.0.0.1:18120",
+      ALL_PROXY: "http://127.0.0.1:18120",
+      NO_PROXY: "internal.example,localhost,127.0.0.1,::1",
+      no_proxy: "internal.example,localhost,127.0.0.1,::1",
+    });
   });
 });
