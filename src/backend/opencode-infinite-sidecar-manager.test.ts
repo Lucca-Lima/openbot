@@ -175,6 +175,35 @@ describe("OpenCodeInfiniteSidecarManager", () => {
     }
   });
 
+  it("kills its owned child when the status API fails during startup", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "openbot-infinite-status-error-"));
+    const executable = join(directory, "infinite-sidecar");
+    await writeFile(executable, "#!/bin/sh\\nexit 0\\n");
+    await chmod(executable, 0o755);
+    const child = new EventEmitter() as unknown as ChildProcess;
+    const kill = vi.fn(() => true);
+    child.kill = kill;
+    let healthChecks = 0;
+    const client = {
+      isHealthy: async () => ++healthChecks > 1,
+      getStatus: async () => {
+        throw new Error("status endpoint failed");
+      },
+    } as unknown as OpenCodeInfiniteClient;
+    const manager = new OpenCodeInfiniteSidecarManager({
+      client,
+      binaryPath: executable,
+      spawnProcess: vi.fn(() => child) as unknown as typeof import("node:child_process").spawn,
+    });
+
+    try {
+      await expect(Effect.runPromise(manager.start())).rejects.toThrow("status endpoint failed");
+      expect(kill).toHaveBeenCalledOnce();
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it("does not kill a sidecar that was already running and adopted", async () => {
     const kill = vi.fn(() => true);
     const spawnProcess = vi.fn();
