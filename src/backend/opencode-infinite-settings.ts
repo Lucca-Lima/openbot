@@ -13,10 +13,6 @@ const DEFAULT_SETTINGS: OpenCodeInfiniteSettings = {
   sidecarPath: null,
 };
 
-/**
- * Reads the opt-in configuration from the OpenBot user-data directory.
- * Invalid or unreadable files fail closed: Infinite stays disabled.
- */
 export function readOpenCodeInfiniteSettings(userDataPath: string): OpenCodeInfiniteSettings {
   try {
     const parsed: unknown = JSON.parse(readFileSync(join(userDataPath, OPENCODE_INFINITE_SETTINGS_FILE), "utf8"));
