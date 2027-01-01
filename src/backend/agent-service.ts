@@ -10472,6 +10472,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       );
       this.#previousInfiniteProxySetting = process.env.OPENBOT_OPENCODE_INFINITE_PROXY;
       process.env.OPENBOT_OPENCODE_INFINITE_PROXY = "1";
+    } else if (process.env.OPENBOT_OPENCODE_INFINITE_PROXY === "1") {
+      this.#previousInfiniteProxySetting = process.env.OPENBOT_OPENCODE_INFINITE_PROXY;
+      delete process.env.OPENBOT_OPENCODE_INFINITE_PROXY;
     }
     const openCodeStartsLate = this.#providers.startsLate("opencode");
     const starting = yield* this.#providers
