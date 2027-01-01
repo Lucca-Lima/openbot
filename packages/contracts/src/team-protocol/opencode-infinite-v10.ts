@@ -12,6 +12,22 @@ import {
 
 export const OPENCODE_INFINITE_CAPABILITY = "opencode-infinite-control";
 
+export const OPENCODE_INFINITE_MODES = [
+  "AUTO",
+  "WARP",
+  "TOR",
+  "PROXY",
+  "SOCKS",
+  "MULLVAD",
+  "WINDSCRIBE",
+  "PSIPHON",
+  "LANTERN",
+  "URNETWORK",
+  "NONE",
+] as const;
+
+export type OpenCodeInfiniteMode = (typeof OPENCODE_INFINITE_MODES)[number];
+
 export const OPENCODE_INFINITE_ROUTES = {
   status: "/v1/admin/opencode-infinite/v10/status",
   rotate: "/v1/admin/opencode-infinite/v10/rotate",
@@ -22,26 +38,17 @@ export const OPENCODE_INFINITE_ROUTES = {
 } as const;
 
 const mode: AdminDecoder = (value) => {
-  if (
-    ![
-      "AUTO",
-      "WARP",
-      "TOR",
-      "PROXY",
-      "SOCKS",
-      "MULLVAD",
-      "WINDSCRIBE",
-      "PSIPHON",
-      "LANTERN",
-      "URNETWORK",
-      "NONE",
-    ].includes(String(value))
-  )
+  if (typeof value !== "string" || !OPENCODE_INFINITE_MODES.includes(value as OpenCodeInfiniteMode))
     throw new Error("Invalid OpenCode Infinite mode.");
   return value;
 };
 
-const controlProtocol: AdminDecoder = (value) => {\n  if (value !== 2) throw new Error("Unsupported OpenCode Infinite control protocol.");\n  return 2;\n};\n\nconst status = fields({
+const controlProtocol: AdminDecoder = (value) => {
+  if (value !== 2) throw new Error("Unsupported OpenCode Infinite control protocol.");
+  return 2;
+};
+
+const status = fields({
   available: boolean,
   state: oneOf("owned", "adopted"),
   mode: string(64),
