@@ -68,6 +68,12 @@ import {
   PROVIDERS_V5_RUNTIME_PROVIDERS,
 } from "@openbot/contracts/team-protocol/providers-v5";
 import { PROVIDERS_V8_CAPABILITY, PROVIDERS_V8_ROUTES } from "@openbot/contracts/team-protocol/providers-v8";
+import {
+  OPENCODE_INFINITE_CAPABILITY,
+  OPENCODE_INFINITE_MODES,
+  OPENCODE_INFINITE_ROUTES,
+  type OpenCodeInfiniteMode,
+} from "@openbot/contracts/team-protocol/opencode-infinite-v10";
 import { sourceText } from "@openbot/i18n/source";
 import { redactText, registerSecretValue } from "@openbot/logging";
 import { Effect } from "effect";
@@ -140,6 +146,30 @@ export async function routeProviders(
       case PROVIDERS_V8_ROUTES.codeLoginCancel:
         await runCauseEffect(service.cancelProviderCodeLogin(parsed(hostProvider, body)));
         return json(200, {});
+      case OPENCODE_INFINITE_ROUTES.status: {
+        const snapshot = await runCauseEffect(service.openCodeInfiniteSnapshot());
+        const status = snapshot.state.status;
+        return json(200, {
+          available: status.ok === true && status.controlProtocol === 2,
+          state: snapshot.state.kind,
+          mode: status.mode,
+          active: status.active,
+          ip: status.ip,
+          rotating: status.rotating,
+          recovering: status.recovering,
+          controlProtocol: status.controlProtocol,
+        });
+      }
+      case OPENCODE_INFINITE_ROUTES.rotate:
+        return json(200, await runCauseEffect(service.openCodeInfiniteRotate()));
+      case OPENCODE_INFINITE_ROUTES.checkIp:
+        return json(200, await runCauseEffect(service.openCodeInfiniteCheckIp()));
+      case OPENCODE_INFINITE_ROUTES.clearBurned:
+        return json(200, await runCauseEffect(service.openCodeInfiniteClearBurned()));
+      case OPENCODE_INFINITE_ROUTES.setMode:
+        return json(200, await runCauseEffect(service.openCodeInfiniteSetMode(parsed(infiniteMode, body))));
+      case OPENCODE_INFINITE_ROUTES.setAutoRoute:
+        return json(200, await runCauseEffect(service.openCodeInfiniteSetAutoRoute(parsed(infiniteBoolean, body))));
       case PROVIDERS_V8_ROUTES.runtimesStatus:
         return json(200, wireSnapshotV8(runtimes.getStatus()));
       case PROVIDERS_V8_ROUTES.runtimesDownload:
@@ -340,6 +370,7 @@ const V3_ROUTES = new Set<string>(Object.values(PROVIDERS_SIGN_IN_V3_ROUTES));
 const V5_ROUTES = new Set<string>(Object.values(PROVIDERS_V5_ROUTES));
 const V4_ROUTES = new Set<string>(Object.values(PROVIDERS_V4_ROUTES));
 const V8_ROUTES = new Set<string>(Object.values(PROVIDERS_V8_ROUTES));
+const INFINITE_ROUTES = new Set<string>(Object.values(OPENCODE_INFINITE_ROUTES));
 const HARNESS_ROUTES = new Set<string>(Object.values(CUSTOM_PROVIDER_HARNESS_ROUTES));
 const EDIT_ROUTES = new Set<string>(Object.values(CUSTOM_PROVIDER_EDIT_ROUTES));
 const CHOICE_ROUTES = new Set<string>(Object.values(CUSTOM_PROVIDER_HARNESS_CHOICE_ROUTES));
@@ -353,6 +384,7 @@ const ROUTES = new Set<string>([
   ...V4_ROUTES,
   ...V5_ROUTES,
   ...V8_ROUTES,
+  ...INFINITE_ROUTES,
   ...HARNESS_ROUTES,
   ...EDIT_ROUTES,
   ...CHOICE_ROUTES,
@@ -368,6 +400,7 @@ function providersCapability(pathname: string) {
   if (CHOICE_ROUTES.has(pathname)) return CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY;
   if (EDIT_ROUTES.has(pathname)) return CUSTOM_PROVIDER_EDIT_CAPABILITY;
   if (HARNESS_ROUTES.has(pathname)) return CUSTOM_PROVIDER_HARNESS_CAPABILITY;
+  if (INFINITE_ROUTES.has(pathname)) return OPENCODE_INFINITE_CAPABILITY;
   if (V8_ROUTES.has(pathname)) return PROVIDERS_V8_CAPABILITY;
   if (V5_ROUTES.has(pathname)) return PROVIDERS_V5_CAPABILITY;
   if (V4_ROUTES.has(pathname)) return PROVIDERS_V4_CAPABILITY;
@@ -625,6 +658,18 @@ function wireSnapshotV5(snapshot: ProviderRuntimeSnapshot): WireProviderRuntimeS
     ...wire,
     providers: { ...wire.providers, pi: wireStatus(snapshot.providers.pi), muse: wireStatus(snapshot.providers.muse) },
   };
+}
+
+function infiniteMode(body: DynamicRecord): OpenCodeInfiniteMode {
+  const mode = body.mode;
+  if (typeof mode !== "string" || !OPENCODE_INFINITE_MODES.includes(mode as OpenCodeInfiniteMode))
+    throw new Error("Invalid OpenCode Infinite mode.");
+  return mode as OpenCodeInfiniteMode;
+}
+
+function infiniteBoolean(body: DynamicRecord): boolean {
+  if (typeof body.enabled !== "boolean") throw new Error("Invalid OpenCode Infinite routing flag.");
+  return body.enabled;
 }
 
 function hostProvider(body: DynamicRecord) {
