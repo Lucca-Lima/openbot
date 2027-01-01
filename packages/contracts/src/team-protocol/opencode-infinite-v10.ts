@@ -36,6 +36,8 @@ export const OPENCODE_INFINITE_ROUTES = {
   clearBurned: "/v1/admin/opencode-infinite/v10/clear-burned",
   setMode: "/v1/admin/opencode-infinite/v10/mode",
   setAutoRoute: "/v1/admin/opencode-infinite/v10/auto-route",
+  settings: "/v1/admin/opencode-infinite/v10/settings",
+  saveSettings: "/v1/admin/opencode-infinite/v10/save-settings",
 } as const;
 
 const mode: AdminDecoder = (value) => {
@@ -75,4 +77,6 @@ export const OPENCODE_INFINITE_CODECS: ReadonlyMap<string, OptionalRouteCodec> =
   [OPENCODE_INFINITE_ROUTES.clearBurned, adminRoute(empty, actionResult)],
   [OPENCODE_INFINITE_ROUTES.setMode, adminRoute(fields({ mode }), actionResult)],
   [OPENCODE_INFINITE_ROUTES.setAutoRoute, adminRoute(fields({ enabled: boolean }), actionResult)],
+  [OPENCODE_INFINITE_ROUTES.settings, adminRoute(empty, fields({ enabled: boolean, sidecarPath: nullable(string(4096)) }))],
+  [OPENCODE_INFINITE_ROUTES.saveSettings, adminRoute(fields({ enabled: boolean, sidecarPath: nullable(string(4096)) }), fields({ enabled: boolean, sidecarPath: nullable(string(4096)) }))],
 ]);
