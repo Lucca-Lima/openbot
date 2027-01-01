@@ -38,6 +38,10 @@ export interface OpenCodeInfiniteStatus {
   readonly controlProtocol: number;
 }
 
+export interface OpenCodeInfiniteOptions {
+  readonly [key: string]: unknown;
+}
+
 export interface OpenCodeInfiniteActionResult {
   readonly ok: boolean;
   readonly message?: string;
@@ -137,7 +141,11 @@ export class OpenCodeInfiniteClient {
     this.#tokenPath = options.tokenPath ?? openCodeInfiniteTokenPath();
   }
 
-  async #request<T>(path: string, method: "GET" | "POST" = "GET"): Promise<T> {
+  async #request<T>(
+    path: string,
+    method: "GET" | "POST" = "GET",
+    body?: unknown,
+  ): Promise<T> {
     const token = (await readFile(this.#tokenPath, "utf8")).trim();
     if (!/^[0-9a-f]{64}$/u.test(token)) {
       throw new Error("OpenCode Infinite control token is missing or malformed.");
@@ -162,6 +170,14 @@ export class OpenCodeInfiniteClient {
     return this.#request("/status");
   }
 
+  getOptions(): Promise<OpenCodeInfiniteOptions> {
+    return this.#request("/options");
+  }
+
+  updateOptions(options: OpenCodeInfiniteOptions): Promise<OpenCodeInfiniteOptions> {
+    return this.#request("/options", "POST", options);
+  }
+
   async isHealthy(): Promise<boolean> {
     try {
       const status = await this.getStatus();
@@ -169,6 +185,18 @@ export class OpenCodeInfiniteClient {
     } catch {
       return false;
     }
+  }
+
+  clearBurned(): Promise<OpenCodeInfiniteActionResult> {
+    return this.#request("/clear-burned", "POST");
+  }
+
+  checkIp(): Promise<OpenCodeInfiniteActionResult> {
+    return this.#request("/check-ip", "POST");
+  }
+
+  setAutoRoute(enabled: boolean): Promise<OpenCodeInfiniteActionResult> {
+    return this.#request(`/auto-route?on=${enabled ? "1" : "0"}`, "POST");
   }
 
   setMode(mode: OpenCodeInfiniteMode): Promise<OpenCodeInfiniteActionResult> {
