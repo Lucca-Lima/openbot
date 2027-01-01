@@ -99,9 +99,9 @@ export class OpenCodeInfiniteSidecarManager {
   state(): Effect.Effect<OpenCodeInfiniteSidecarState, Error> {
     return Effect.tryPromise({
       try: async () => {
-        if (this.#stopped) return { kind: "stopped" } as const;
-        if (!(await this.#client.isHealthy())) return { kind: "stopped" } as const;
+        if (this.#stopped || !(await this.#client.isHealthy())) return { kind: "stopped" } as const;
         const status = await this.#client.getStatus();
+        if (this.#stopped) return { kind: "stopped" } as const;
         return this.#child ? { kind: "owned", status } : { kind: "adopted", status };
       },
       catch: (error) => (error instanceof Error ? error : new Error(String(error))),
@@ -115,10 +115,12 @@ export class OpenCodeInfiniteSidecarManager {
           throw new Error("OpenCode Infinite is not running.");
         }
         const status = await this.#client.getStatus();
+        if (this.#stopped) throw new Error("OpenCode Infinite is shutting down.");
         const state: OpenCodeInfiniteSidecarState = this.#child
           ? { kind: "owned", status }
           : { kind: "adopted", status };
         const options = await this.#client.getOptions();
+        if (this.#stopped) throw new Error("OpenCode Infinite is shutting down.");
         return { state, options };
       },
       catch: (error) => (error instanceof Error ? error : new Error(String(error))),
@@ -151,6 +153,7 @@ export class OpenCodeInfiniteSidecarManager {
         if (this.#stopped || !(await this.#client.isHealthy())) {
           throw new Error("OpenCode Infinite is not running or its control API is unhealthy.");
         }
+        if (this.#stopped) throw new Error("OpenCode Infinite is shutting down.");
         return operation();
       },
       catch: (error) => (error instanceof Error ? error : new Error(String(error))),
