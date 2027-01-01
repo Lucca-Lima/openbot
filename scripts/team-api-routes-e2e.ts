@@ -18252,7 +18252,9 @@ try {
         field(savedStartupSettings.body, "enabled") === true &&
         memberSettings.status === 403 &&
         unsupportedSettings.status === 400 &&
-        isDeepStrictEqual(callsOf("openCodeInfiniteSaveSettings"), [[{ enabled: true, sidecarPath: "C:\\OpenCode\\infinite-sidecar.exe" }]]),
+        isDeepStrictEqual(callsOf("openCodeInfiniteSaveSettings"), [
+          [{ enabled: true, sidecarPath: "C:\\OpenCode\\infinite-sidecar.exe" }],
+        ]),
       [summary(startupSettings), summary(savedStartupSettings), summary(memberSettings), summary(unsupportedSettings)],
     );
     check(
