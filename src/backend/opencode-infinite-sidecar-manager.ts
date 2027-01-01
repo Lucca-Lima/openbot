@@ -7,6 +7,7 @@ import { OpenCodeInfiniteClient, type OpenCodeInfiniteStatus } from "./opencode-
 
 const START_TIMEOUT_MS = 20_000;
 const HEALTH_INTERVAL_MS = 150;
+const STOP_GRACE_PERIOD_MS = 1_500;
 
 export type OpenCodeInfiniteSidecarState =
   | { readonly kind: "stopped" }
@@ -19,6 +20,7 @@ export class OpenCodeInfiniteSidecarManager {
   readonly #spawnProcess: typeof spawn;
   readonly #startTimeoutMs: number;
   readonly #healthIntervalMs: number;
+  readonly #stopGracePeriodMs: number;
   #child: ChildProcess | null = null;
   #starting: Promise<OpenCodeInfiniteSidecarState> | null = null;
   #stopped = false;
@@ -29,12 +31,14 @@ export class OpenCodeInfiniteSidecarManager {
     readonly spawnProcess?: typeof spawn;
     readonly startTimeoutMs?: number;
     readonly healthIntervalMs?: number;
+    readonly stopGracePeriodMs?: number;
   } = {}) {
     this.#client = options.client ?? new OpenCodeInfiniteClient();
     this.#binaryPath = options.binaryPath ?? process.env.INFINITE_SIDECAR;
     this.#spawnProcess = options.spawnProcess ?? spawn;
     this.#startTimeoutMs = options.startTimeoutMs ?? START_TIMEOUT_MS;
     this.#healthIntervalMs = options.healthIntervalMs ?? HEALTH_INTERVAL_MS;
+    this.#stopGracePeriodMs = options.stopGracePeriodMs ?? STOP_GRACE_PERIOD_MS;
   }
 
   start(): Effect.Effect<OpenCodeInfiniteSidecarState, Error> {
@@ -204,11 +208,25 @@ export class OpenCodeInfiniteSidecarManager {
 
   #stopOwnedChild(child: ChildProcess): void {
     if (this.#child !== child) return;
+    // Clear ownership before signalling so concurrent shutdown paths cannot
+    // signal the same child twice or mistake it for a live managed sidecar.
     this.#child = null;
     try {
-      child.kill();
+      child.kill("SIGTERM");
     } catch {
       return;
     }
+
+    // Some sidecars or wrapper processes may not honour SIGTERM. Escalate only
+    // against the exact child spawned by this manager, never an adopted process.
+    const escalation = setTimeout(() => {
+      if (child.exitCode !== null || child.signalCode !== null) return;
+      try {
+        child.kill("SIGKILL");
+      } catch {
+        // The process may have exited between the state check and kill().
+      }
+    }, this.#stopGracePeriodMs);
+    escalation.unref?.();
   }
 }
