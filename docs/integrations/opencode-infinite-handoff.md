@@ -125,3 +125,4 @@ Read the root `AGENTS.md`, `src/backend/AGENTS.md`, and the two OpenCode Infinit
 - The versioned install scan remains a fallback heuristic based on directory modification time. It does not read OpenCode's effective plugin configuration and cannot prove which version is active.
 - Removed the three standalone backend Vitest files because root `AGENTS.md` does not permit standalone Vitest files for this feature. The existing Team API E2E coverage remains in `scripts/team-api-routes-e2e.ts` and has not been run.
 - No typecheck, lint, E2E run, or real-sidecar validation has been performed.
+- Commit `db0af45` rejects relative sidecar executable paths in the host-side Team API settings parser. Commit `a2cb10c` adds valid absolute-path and invalid relative-path cases to the existing Team API E2E script. The script has not been run.
