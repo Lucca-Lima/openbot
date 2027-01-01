@@ -36,7 +36,7 @@ Continue the OpenCode Infinite integration in this fork. Keep the integration li
 ## Not implemented
 
 - Automatic discovery of the OpenCode plugin package root. The manager currently accepts the explicit `INFINITE_SIDECAR` executable override and can adopt a healthy local instance.
-- Persisted startup setting file is implemented; settings UI editor for enable/path is not implemented.
+- Persisted startup setting file and host-scoped settings UI editor for enable/path are implemented. Saving requires a host restart.
 - End-to-end verification with a real Infinite sidecar.
 - Confirmed local tests, typecheck, or lint results. Team API E2E coverage has been added but not run.
 
@@ -46,7 +46,7 @@ Continue the OpenCode Infinite integration in this fork. Keep the integration li
 2. `AgentService` reads `openbot-opencode-infinite-v1.json` from the database user-data directory. It starts or adopts the sidecar before provider startup when `settings.enabled` is true, and stops only an owned child after provider clients stop. Keep this order when changing shutdown.
 3. Implement reliable OpenCode plugin-root discovery for each OS. Do not guess paths from OpenBot's installation directory; keep `INFINITE_SIDECAR` as the explicit override.
 4. Decide whether an enabled-but-missing sidecar should fail backend initialization or degrade by disabling the proxy bridge. Current behaviour is fail-fast before providers start; the default remains disabled.
-5. Add a UI editor for the persisted `enabled` and `sidecarPath` settings. Reuse the V10 Team API and scoped IPC already in place; assess web and mobile only if their provider settings surfaces expose this host-specific feature.
+5. Validate the settings UI, Team API settings routes, and restart behaviour. The UI uses the selected host's scoped IPC/Team API path.
 6. The V10 Team API route and scoped desktop IPC are implemented. Keep remote calls on the selected server host; never fall back to the local sidecar. The status response excludes raw options, gate URL, and control token.
 7. Add validation using repository-approved checks. Root guidance restricts standalone Vitest files; do not add another unit test file. Prefer an existing E2E path when it covers a protected or core flow.
 8. Update this document and `docs/integrations/opencode-infinite.md` after each meaningful stage. Keep the changelog accurate.
@@ -77,6 +77,6 @@ Read the root `AGENTS.md`, `src/backend/AGENTS.md`, and the two OpenCode Infinit
 - The web provider-admin adapter now has typed calls for Infinite status, rotate, IP check, clear burned accounts, mode selection, and auto-route control; these use the selected server's Team API request context.
 - The renderer provider settings panel now exposes Infinite status, rotate, IP check, clear burned accounts, mode selection, and explicit auto-route enable/disable actions. It uses the selected server's scoped provider-admin API and is gated by `opencode-infinite-control` plus server administration rights.
 - English and Portuguese provider strings were added for the new controls.
-- Persisted startup opt-in is implemented in `src/backend/opencode-infinite-settings.ts`; `enabled` defaults to false. Configure `sidecarPath` with an absolute executable path, or use `INFINITE_SIDECAR` as fallback. The UI editor for these two settings remains pending.
+- Persisted startup opt-in is implemented in `src/backend/opencode-infinite-settings.ts`; `enabled` defaults to false. The host provider settings panel can read/save the enabled flag and absolute `sidecarPath` (or use `INFINITE_SIDECAR` as fallback). Restart the host after saving.
 - `scripts/team-api-routes-e2e.ts` covers capability negotiation, status redaction, admin-only access, invalid modes, and manual actions. The script has not been run.
 - Typecheck, lint, UI tests, and real-sidecar validation have not been run.
