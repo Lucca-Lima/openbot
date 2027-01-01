@@ -18222,7 +18222,7 @@ try {
     const startupSettings = await call("POST", OPENCODE_INFINITE_ROUTES.settings, { ...v10, json: {} });
     const savedStartupSettings = await call("POST", OPENCODE_INFINITE_ROUTES.saveSettings, {
       ...v10,
-      json: { enabled: true, sidecarPath: "C:\\\\OpenCode\\\\infinite-sidecar.exe" },
+      json: { enabled: true, sidecarPath: "C:\\OpenCode\\infinite-sidecar.exe" },
     });
     const memberSettings = await call("POST", OPENCODE_INFINITE_ROUTES.settings, {
       ...v10,
@@ -18238,7 +18238,7 @@ try {
         savedStartupSettings.status === 200 &&
         field(savedStartupSettings.body, "enabled") === true &&
         memberSettings.status === 403 &&
-        isDeepStrictEqual(callsOf("openCodeInfiniteSaveSettings"), [[{ enabled: true, sidecarPath: "C:\\\\OpenCode\\\\infinite-sidecar.exe" }]]),
+        isDeepStrictEqual(callsOf("openCodeInfiniteSaveSettings"), [[{ enabled: true, sidecarPath: "C:\\OpenCode\\infinite-sidecar.exe" }]]),
       [summary(startupSettings), summary(savedStartupSettings), summary(memberSettings)],
     );
     check(
