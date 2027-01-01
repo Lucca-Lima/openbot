@@ -77,6 +77,7 @@ when the opt-in flag is enabled, and stops only a child it owns after provider c
 - `AgentService` starts the manager before provider startup and stops an owned child after provider clients shut down, only when the opt-in variable is enabled.
 - Desktop IPC endpoints validate renderer inputs. Joined-server requests use the `opencode-infinite-control` V10 capability and execute on the selected host.
 - Renderer server-capability checks now recognise `opencode-infinite-control`, allowing the settings surface to gate controls by the selected host's advertised capability.
+- The web provider-admin adapter now exposes typed Team API calls for Infinite status, rotate, IP check, clear burned accounts, mode selection, and auto-route control, scoped to the selected remote server.
 - No persisted setting or renderer controls exist yet.
 - Do not claim that tests pass. No local test or typecheck run has been confirmed for this branch.
 
