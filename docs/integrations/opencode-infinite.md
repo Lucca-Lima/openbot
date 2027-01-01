@@ -43,9 +43,9 @@ Source contract: OpenCode Infinite `plugin/README.md`, `plugin/src/sidecar.ts`, 
 
 ## OpenBot integration points
 
-The OpenCode provider driver already creates ACP clients with an `extraEnv` callback. This is the intended injection point for a narrowly filtered proxy environment. The ACP connection launcher already merges that callback into the child process environment, so changing the generic ACP launcher is not required for this phase.
+The OpenCode provider driver already creates ACP clients with an `extraEnv` callback. The first usable bridge is opt-in and adopts an already-running Infinite gateway: set `OPENBOT_OPENCODE_INFINITE_PROXY=1` in the OpenBot backend environment, then restart the backend. Only OpenCode ACP children receive HTTP(S)/ALL proxy values targeting `127.0.0.1:18120`; other providers and OpenCode profile-generation processes are untouched. Existing `NO_PROXY` entries are preserved and loopback is always bypassed. The ACP connection launcher already merges this callback into the child process environment, so changing the generic ACP launcher is not required.
 
-The sidecar lifecycle belongs in a backend-level service with a single owner and explicit start/stop semantics. It must not be created from each provider driver invocation.
+The sidecar lifecycle is not yet managed by OpenBot: this bridge requires the user to start OpenCode Infinite separately. OpenBot does not spawn, adopt, or stop the sidecar, and it does not expose route controls in the UI yet. A backend-owned singleton lifecycle manager is the next stage; it must verify the authenticated status and protocol marker before adoption and must never terminate an unknown process.
 
 ## Validation plan
 
