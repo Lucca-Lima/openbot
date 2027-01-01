@@ -162,7 +162,7 @@ export class OpenCodeInfiniteSidecarManager {
     const dataDirectory = windows
       ? process.env.LOCALAPPDATA ?? process.env.USERPROFILE
       : process.env.XDG_DATA_HOME ?? (process.env.HOME ? join(process.env.HOME, ".local", "share") : undefined);
-    if (!dataDirectory) return [];
+    if (!dataDirectory || !isAbsolute(dataDirectory)) return [];
     const installDirectory = windows
       ? join(dataDirectory, "Programs", "opencode-infinite-plugin")
       : join(dataDirectory, "opencode-infinite-plugin");
