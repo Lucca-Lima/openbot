@@ -54,7 +54,7 @@ Continue the OpenCode Infinite integration in this fork. Keep the integration li
 ## Safety rules
 
 - Do not change the default provider network path.
-- Do not inject proxy variables into non-OpenCode providers or OpenCode profile-generation processes.
+- Do not inject proxy variables into non-OpenCode providers. OpenCode profile generation uses the same OpenCode-only proxy bridge.
 - Preserve inherited `NO_PROXY` values and bypass loopback.
 - Never expose the control token to renderer code, logs, diagnostics, or IPC payloads.
 - Never copy the full `/env` response into an ACP process.
@@ -80,3 +80,10 @@ Read the root `AGENTS.md`, `src/backend/AGENTS.md`, and the two OpenCode Infinit
 - Persisted startup opt-in is implemented in `src/backend/opencode-infinite-settings.ts`; `enabled` defaults to false. The host provider settings panel can read/save the enabled flag and absolute `sidecarPath` (or use `INFINITE_SIDECAR` as fallback). Restart the host after saving.
 - `scripts/team-api-routes-e2e.ts` covers capability negotiation, status redaction, admin-only access, invalid modes, and manual actions. The script has not been run.
 - Typecheck, lint, UI tests, and real-sidecar validation have not been run.
+
+
+### Latest progress: shutdown ordering hardening
+- Commit `1429c20` snapshots active provider clients and releases profile-client tracking before shutdown begins. The normal provider-disposal result is merged into that set.
+- The normal shutdown path stops the collected clients and clears the fallback set. If an earlier shutdown step fails, the `finally` path retries stopping the captured clients before stopping the Infinite sidecar and restoring the inherited proxy opt-in.
+- Commit `8a1035c` removes inline comments from the changed code to follow repository guidance.
+- This is a source-level change only. No tests, typecheck, lint, or real-sidecar run has been performed. The manager's existing unit tests may need consolidation into an approved E2E path; root `AGENTS.md` prefers E2E coverage and restricts standalone Vitest files.
