@@ -15,6 +15,25 @@ const PROXY_ENV_NAMES = new Set([
 const LOCAL_NO_PROXY = ["localhost", "127.0.0.1", "::1"];
 
 export type OpenCodeInfiniteMode =
+  | "AUTO" | "WARP" | "TOR" | "PROXY" | "SOCKS" | "MULLVAD"
+  | "WINDSCRIBE" | "PSIPHON" | "LANTERN" | "URNETWORK" | "NONE";
+
+export interface OpenCodeInfiniteStatus {
+  readonly ok: boolean;
+  readonly mode: OpenCodeInfiniteMode | string;
+  readonly active: string;
+  readonly proxy: string | null;
+  readonly ip: string;
+  readonly burned: number;
+  readonly rotating: boolean;
+  readonly recovering: boolean;
+  readonly gate: string;
+  readonly control: string;
+  readonly controlProtocol: number;
+  readonly message: string;
+}
+
+export type OpenCodeInfiniteMode =
   | "AUTO"
   | "WARP"
   | "TOR"
@@ -90,7 +109,9 @@ export class OpenCodeInfiniteClient {
 
   async #request<T>(path: string, method: "GET" | "POST" = "GET"): Promise<T> {
     const token = (await readFile(this.#tokenPath, "utf8")).trim();
-    if (!token) throw new Error("OpenCode Infinite control token is empty.");
+    if (!/^[0-9a-f]{64}$/.test(token)) {
+      throw new Error("OpenCode Infinite control token is missing or malformed.");
+    }
 
     const url = new URL(path, this.#baseUrl);
     if (url.origin !== this.#baseUrl.origin) throw new Error("Invalid OpenCode Infinite API path.");
@@ -108,6 +129,22 @@ export class OpenCodeInfiniteClient {
 
   getStatus(): Promise<OpenCodeInfiniteStatus> {
     return this.#request("/status");
+  }
+
+  getStatus(): Promise<OpenCodeInfiniteStatus> {
+    return this.#request("/status");
+  }
+
+  setMode(mode: OpenCodeInfiniteMode): Promise<{ readonly ok: boolean; readonly mode?: string; readonly message?: string }> {
+    return this.#request(`/mode?mode=${encodeURIComponent(mode)}`, "POST");
+  }
+
+  rotate(): Promise<{ readonly ok: boolean; readonly ip?: string; readonly proxy?: string; readonly message?: string }> {
+    return this.#request("/new-ip", "POST");
+  }
+
+  stop(): Promise<{ readonly ok: boolean; readonly message?: string }> {
+    return this.#request("/stop", "POST");
   }
 
   async getProxyEnvironment(
