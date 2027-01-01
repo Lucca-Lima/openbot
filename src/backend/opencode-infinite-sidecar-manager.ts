@@ -153,7 +153,7 @@ export class OpenCodeInfiniteSidecarManager {
     }
 
     throw new Error(
-      "OpenCode Infinite sidecar is not running and no executable was found in the default plugin installation, PATH, or configured overrides. Set sidecarPath or INFINITE_SIDECAR to its absolute executable path.",
+      "OpenCode Infinite sidecar is not running and no executable was found in the default plugin installation, PATH, or configured overrides. Set sidecarPath or INFINITE_SIDECAR to its absolute executable path, or set INFINITE_INSTALL_DIR to the install root.",
     );
   }
 
