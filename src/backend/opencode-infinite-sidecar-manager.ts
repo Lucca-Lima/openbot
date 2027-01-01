@@ -172,7 +172,7 @@ export class OpenCodeInfiniteSidecarManager {
       const entries = await readdir(versionsDirectory, { withFileTypes: true });
       const versions = await Promise.all(
         entries
-          .filter((entry) => entry.isDirectory() && /^\\d+\\.\\d+\\.\\d+(?:-\\d+)?$/u.test(entry.name))
+          .filter((entry) => entry.isDirectory() && /^\d+\.\d+\.\d+(?:-\d+)?$/u.test(entry.name))
           .map(async (entry) => {
             const directory = join(versionsDirectory, entry.name);
             const info = await stat(directory);
