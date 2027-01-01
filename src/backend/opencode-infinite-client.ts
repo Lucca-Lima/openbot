@@ -147,20 +147,38 @@ export class OpenCodeInfiniteClient {
     if (url.origin !== this.#baseUrl.origin || !url.pathname.startsWith("/")) {
       throw new Error("Invalid OpenCode Infinite API path.");
     }
-    const response = await fetch(url, {
-      method,
-      headers: {
-        authorization: `Bearer ${token}`,
-        accept: "application/json",
-        ...(body === undefined ? {} : { "content-type": "application/json" }),
-      },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      signal: AbortSignal.timeout(5_000),
-    });
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        method,
+        headers: {
+          authorization: `Bearer ${token}`,
+          accept: "application/json",
+          ...(body === undefined ? {} : { "content-type": "application/json" }),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        signal: AbortSignal.timeout(5_000),
+      });
+    } catch (error) {
+      if (error instanceof Error && error.name === "TimeoutError") {
+        throw new Error(`OpenCode Infinite API request timed out for ${path}.`);
+      }
+      throw error;
+    }
     if (!response.ok) {
       throw new Error(`OpenCode Infinite API returned HTTP ${response.status} for ${path}.`);
     }
-    return (await response.json()) as T;
+
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      throw new Error(`OpenCode Infinite API returned invalid JSON for ${path}.`);
+    }
+    if (payload === null || typeof payload !== "object" || Array.isArray(payload)) {
+      throw new Error(`OpenCode Infinite API returned an unexpected response for ${path}.`);
+    }
+    return payload as T;
   }
 
   getStatus(): Promise<OpenCodeInfiniteStatus> {
