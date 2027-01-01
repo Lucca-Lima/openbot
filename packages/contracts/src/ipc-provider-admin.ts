@@ -343,7 +343,7 @@ export function decodeOpenCodeInfiniteSnapshot(value: unknown): OpenCodeInfinite
   if (
     !isDynamicRecord(value) ||
     typeof value.available !== "boolean" ||
-    !isOneOf(["owned", "adopted"], value.state) ||
+    !isOneOf(["owned", "adopted"] as const, value.state) ||
     !isOneOf(OPENCODE_INFINITE_MODES, value.mode) ||
     !isString(value.active) ||
     value.active.length > 64 ||
@@ -367,18 +367,21 @@ export function decodeOpenCodeInfiniteSnapshot(value: unknown): OpenCodeInfinite
 }
 
 export function decodeOpenCodeInfiniteActionResult(value: unknown): OpenCodeInfiniteActionResult {
+  if (!isDynamicRecord(value) || typeof value.ok !== "boolean")
+    throw new Error("Invalid OpenCode Infinite action result.");
+  const message = value.message;
+  const mode = value.mode;
+  const ip = value.ip;
   if (
-    !isDynamicRecord(value) ||
-    typeof value.ok !== "boolean" ||
-    (value.message !== undefined && value.message !== null && (!isString(value.message) || value.message.length > 1024)) ||
-    (value.mode !== undefined && value.mode !== null && (!isString(value.mode) || value.mode.length > 64)) ||
-    (value.ip !== undefined && value.ip !== null && (!isString(value.ip) || value.ip.length > 128))
+    (message !== undefined && message !== null && (!isString(message) || message.length > 1024)) ||
+    (mode !== undefined && mode !== null && (!isString(mode) || mode.length > 64)) ||
+    (ip !== undefined && ip !== null && (!isString(ip) || ip.length > 128))
   )
     throw new Error("Invalid OpenCode Infinite action result.");
   return {
     ok: value.ok,
-    ...(value.message === undefined ? {} : { message: value.message as string | null }),
-    ...(value.mode === undefined ? {} : { mode: value.mode as string | null }),
-    ...(value.ip === undefined ? {} : { ip: value.ip as string | null }),
+    ...(message === undefined ? {} : { message }),
+    ...(mode === undefined ? {} : { mode }),
+    ...(ip === undefined ? {} : { ip }),
   };
 }
