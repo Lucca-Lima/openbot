@@ -913,6 +913,7 @@ import { PROVIDERS_V5_CAPABILITY, PROVIDERS_V5_ROUTES } from "@openbot/contracts
 import { PROVIDERS_V8_CAPABILITY, PROVIDERS_V8_ROUTES } from "@openbot/contracts/team-protocol/providers-v8";
 import {
   OPENCODE_INFINITE_CAPABILITY,
+  OPENCODE_INFINITE_SETTINGS_CAPABILITY,
   OPENCODE_INFINITE_ROUTES,
 } from "@openbot/contracts/team-protocol/opencode-infinite-v10";
 import { QueueEditRejectedError, TEAM_QUEUE_EDIT_CAPABILITY } from "@openbot/contracts/team-protocol/queue-edit-v1";
@@ -18215,10 +18216,16 @@ try {
     check(
       "OpenCode Infinite control capability is absent from protocol 9 peers",
       list(field(newest.body, "capabilities")).includes(OPENCODE_INFINITE_CAPABILITY) &&
-        !list(field(older.body, "capabilities")).includes(OPENCODE_INFINITE_CAPABILITY),
+        list(field(newest.body, "capabilities")).includes(OPENCODE_INFINITE_SETTINGS_CAPABILITY) &&
+        !list(field(older.body, "capabilities")).includes(OPENCODE_INFINITE_CAPABILITY) &&
+        !list(field(older.body, "capabilities")).includes(OPENCODE_INFINITE_SETTINGS_CAPABILITY),
       [summary(newest), summary(older)],
     );
-    const v10 = { token: adaToken, protocol: TEAM_PROTOCOL_V10, capabilities: [OPENCODE_INFINITE_CAPABILITY] };
+    const v10 = {
+      token: adaToken,
+      protocol: TEAM_PROTOCOL_V10,
+      capabilities: [OPENCODE_INFINITE_CAPABILITY, OPENCODE_INFINITE_SETTINGS_CAPABILITY],
+    };
     const startupSettings = await call("POST", OPENCODE_INFINITE_ROUTES.settings, { ...v10, json: {} });
     const savedStartupSettings = await call("POST", OPENCODE_INFINITE_ROUTES.saveSettings, {
       ...v10,
