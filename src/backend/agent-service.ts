@@ -11500,6 +11500,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     yield* settleLifecycleTasks(this.#attachments.pendingCommands());
     this.#attachments.dispose();
     yield* this.#browserUploads.dispose().pipe(toLifecycleFailed("stop browser uploads"));
+    yield* Scope.close(this.#scope, Exit.void);
+    this.#scope = Scope.makeUnsafe();
     this.#providers.markStopped();
     } finally {
       // Always release the sidecar and restore the inherited opt-in, even if
