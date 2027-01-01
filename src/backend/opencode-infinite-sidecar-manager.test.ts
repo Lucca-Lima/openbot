@@ -142,7 +142,7 @@ describe("OpenCodeInfiniteSidecarManager", () => {
   it("starts the configured sidecar, reports ownership, and stops only its child", async () => {
     const directory = await mkdtemp(join(tmpdir(), "openbot-infinite-"));
     const executable = join(directory, "infinite-sidecar");
-    await writeFile(executable, "#!/bin/sh\\nexit 0\\n");
+    await writeFile(executable, "#!/bin/sh\nexit 0\n");
     await chmod(executable, 0o755);
     const child = new EventEmitter() as unknown as ChildProcess;
     const kill = vi.fn(() => true);
@@ -178,7 +178,7 @@ describe("OpenCodeInfiniteSidecarManager", () => {
   it("kills its owned child when the status API fails during startup", async () => {
     const directory = await mkdtemp(join(tmpdir(), "openbot-infinite-status-error-"));
     const executable = join(directory, "infinite-sidecar");
-    await writeFile(executable, "#!/bin/sh\\nexit 0\\n");
+    await writeFile(executable, "#!/bin/sh\nexit 0\n");
     await chmod(executable, 0o755);
     const child = new EventEmitter() as unknown as ChildProcess;
     const kill = vi.fn(() => true);
@@ -233,7 +233,7 @@ describe("OpenCodeInfiniteSidecarManager", () => {
   it("fails cleanly when the spawned sidecar exits before becoming healthy", async () => {
     const directory = await mkdtemp(join(tmpdir(), "openbot-infinite-exit-"));
     const executable = join(directory, "infinite-sidecar");
-    await writeFile(executable, "#!/bin/sh\\nexit 0\\n");
+    await writeFile(executable, "#!/bin/sh\nexit 0\n");
     await chmod(executable, 0o755);
     const child = new EventEmitter() as unknown as ChildProcess;
     child.kill = vi.fn(() => true);
@@ -267,7 +267,7 @@ describe("OpenCodeInfiniteSidecarManager", () => {
   it("does not report the sidecar as owned if it exits while status is being read", async () => {
     const directory = await mkdtemp(join(tmpdir(), "openbot-infinite-status-"));
     const executable = join(directory, "infinite-sidecar");
-    await writeFile(executable, "#!/bin/sh\\nexit 0\\n");
+    await writeFile(executable, "#!/bin/sh\nexit 0\n");
     await chmod(executable, 0o755);
     const child = new EventEmitter() as unknown as ChildProcess;
     child.kill = vi.fn(() => true);
@@ -332,7 +332,7 @@ describe("OpenCodeInfiniteSidecarManager", () => {
   it("kills its owned child when startup times out", async () => {
     const directory = await mkdtemp(join(tmpdir(), "openbot-infinite-timeout-"));
     const executable = join(directory, "infinite-sidecar");
-    await writeFile(executable, "#!/bin/sh\\nexit 0\\n");
+    await writeFile(executable, "#!/bin/sh\nexit 0\n");
     await chmod(executable, 0o755);
     const child = new EventEmitter() as unknown as ChildProcess;
     const kill = vi.fn(() => true);
@@ -360,7 +360,7 @@ describe("OpenCodeInfiniteSidecarManager", () => {
   it("reports a spawn error without leaving an owned child behind", async () => {
     const directory = await mkdtemp(join(tmpdir(), "openbot-infinite-spawn-error-"));
     const executable = join(directory, "infinite-sidecar");
-    await writeFile(executable, "#!/bin/sh\\nexit 0\\n");
+    await writeFile(executable, "#!/bin/sh\nexit 0\n");
     await chmod(executable, 0o755);
     const child = new EventEmitter() as unknown as ChildProcess;
     const kill = vi.fn(() => true);
@@ -392,7 +392,7 @@ describe("OpenCodeInfiniteSidecarManager", () => {
   it("terminates a newly spawned child when shutdown begins during its health check", async () => {
     const directory = await mkdtemp(join(tmpdir(), "openbot-infinite-stop-starting-"));
     const executable = join(directory, "infinite-sidecar");
-    await writeFile(executable, "#!/bin/sh\\nexit 0\\n");
+    await writeFile(executable, "#!/bin/sh\nexit 0\n");
     await chmod(executable, 0o755);
     const child = new EventEmitter() as unknown as ChildProcess;
     const kill = vi.fn(() => true);
