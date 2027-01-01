@@ -686,7 +686,8 @@ function OpenCodeInfiniteSettings(props: { api: OpenCodeInfiniteSettingsApi }) {
   }
 
   createEffect(() => {
-    void loadSettings();
+    if (props.api.settingsAvailable) void loadSettings();
+    else void refresh();
   });
 
   return (
@@ -726,6 +727,9 @@ function OpenCodeInfiniteSettings(props: { api: OpenCodeInfiniteSettingsApi }) {
             {t("provider.infinite.restartRequired")}
           </Text>
         </div>
+      </Show>
+      <Show when={props.api.settingsAvailable && !settings().enabled}>
+        <Text tone="muted" variant="caption">{t("provider.infinite.disabled")}</Text>
       </Show>
       <Text tone="muted" variant="caption">
         {snapshot()
