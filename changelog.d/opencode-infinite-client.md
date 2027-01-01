@@ -18,3 +18,6 @@ The versioned updater folders are checked newest first, followed by the legacy p
 Explicit sidecar executable overrides are trimmed before path validation. The versioned install lookup is documented as a modification-time heuristic, not an exact active-plugin selection. Standalone backend Vitest files were removed to follow the repository test policy; the existing Team API E2E coverage remains unrun.
 
 The host-side Team API settings parser rejects relative sidecar executable paths before saving. The existing Team API E2E script now covers valid absolute paths and rejection of relative paths; the script has not been run.
+
+
+Enabling the integration no longer requires an explicit executable path when the sidecar can be discovered from the standard or versioned install root, `INFINITE_INSTALL_DIR`, or `PATH`. A relative `INFINITE_SIDECAR` override is rejected when it would be used. This change has not been run through the E2E suite or a real sidecar.
