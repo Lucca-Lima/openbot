@@ -37,9 +37,8 @@ Continue the OpenCode Infinite integration in this fork. Keep the integration li
 
 - Automatic discovery of the OpenCode plugin package root. The manager currently accepts the explicit `INFINITE_SIDECAR` executable override and can adopt a healthy local instance.
 - Persisted user setting and settings UI.
-- Main/renderer IPC and joined-server support.
 - End-to-end verification with a real Infinite sidecar.
-- Confirmed local tests, typecheck, or lint results.
+- Confirmed local tests, typecheck, or lint results. Team API E2E coverage has been added but not run.
 
 ## Required next steps
 
@@ -48,7 +47,7 @@ Continue the OpenCode Infinite integration in this fork. Keep the integration li
 3. Implement reliable OpenCode plugin-root discovery for each OS. Do not guess paths from OpenBot's installation directory; keep `INFINITE_SIDECAR` as the explicit override.
 4. Decide whether an enabled-but-missing sidecar should fail backend initialization or degrade by disabling the proxy bridge. Current behaviour is fail-fast before providers start; the default remains disabled.
 5. Add a persisted setting and the complete settings path using the repository's existing contracts, IPC, renderer, web, mobile-if-applicable, and joined-server rules.
-6. Connect manual controls through validated local IPC. Do not expose the control token or arbitrary options. Decide and document the joined-server behaviour before shipping; the sidecar runs on the host that owns the OpenCode process.
+6. The V10 Team API route and scoped desktop IPC are implemented. Keep remote calls on the selected server host; never fall back to the local sidecar. The status response excludes raw options, gate URL, and control token.
 7. Add validation using repository-approved checks. Root guidance restricts standalone Vitest files; do not add another unit test file. Prefer an existing E2E path when it covers a protected or core flow.
 8. Update this document and `docs/integrations/opencode-infinite.md` after each meaningful stage. Keep the changelog accurate.
 
@@ -69,8 +68,10 @@ Continue the OpenCode Infinite integration in this fork. Keep the integration li
 Read the root `AGENTS.md`, `src/backend/AGENTS.md`, and the two OpenCode Infinite integration documents first. Inspect the current branch and working tree. Continue with the next incomplete step. Follow existing architecture and licensing constraints. Make focused commits on `feature/openbot-infinite`. Do not claim tests passed unless you ran them and can report the exact command and result.
 
 
-### Latest progress: backend control surface
-- `OpenCodeInfiniteSidecarManager` exposes Effect operations for snapshot (status + options), rotate, IP check, clear burned entries, set mode, and set auto-route.
-- `AgentService` exposes matching methods and rejects calls when the integration was not enabled at backend startup.
-- These are backend-only methods so far. Desktop IPC endpoints, runtime decoders, and renderer controls remain to be implemented; do not claim the settings UI is available.
-- Review the new manager methods and add focused tests before wiring untrusted renderer input into them. In particular, validate mode strings at the IPC boundary against the exact supported union.
+### Latest progress: validated control transport
+- `OpenCodeInfiniteSidecarManager` and `AgentService` expose Effect operations for status/options and manual actions.
+- The V10 Team API capability routes status and manual actions to the host that runs OpenCode Infinite.
+- Desktop IPC uses scoped endpoints and runtime decoders. Mode values are checked against the supported mode union.
+- The status response omits raw options, the gate URL, and the control token.
+- `scripts/team-api-routes-e2e.ts` covers capability negotiation, status redaction, admin-only access, invalid modes, and manual actions. The script has not been run.
+- Renderer controls, persisted settings, real-sidecar validation, typecheck, and lint remain pending.
