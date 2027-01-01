@@ -91,11 +91,14 @@ describe("openCodeInfiniteProxyEnvironment", () => {
       openCodeInfiniteProxyEnvironment({
         OPENBOT_OPENCODE_INFINITE_PROXY: "1",
         NO_PROXY: "internal.example",
-      }),
+      }, "linux"),
     ).toEqual({
       HTTP_PROXY: "http://127.0.0.1:18120",
       HTTPS_PROXY: "http://127.0.0.1:18120",
       ALL_PROXY: "http://127.0.0.1:18120",
+      http_proxy: "http://127.0.0.1:18120",
+      https_proxy: "http://127.0.0.1:18120",
+      all_proxy: "http://127.0.0.1:18120",
       NO_PROXY: "internal.example,localhost,127.0.0.1,::1",
       no_proxy: "internal.example,localhost,127.0.0.1,::1",
     });
