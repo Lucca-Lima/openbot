@@ -695,6 +695,7 @@ import type { NearWallet } from "./near-wallet";
 import type { CustomProviderConfig } from "./opencode-config";
 import { OpenCodeHost } from "./opencode-host";
 import { OpenCodeInfiniteSidecarManager } from "./opencode-infinite-sidecar-manager";
+import { readOpenCodeInfiniteSettings } from "./opencode-infinite-settings";
 import type { PasswordVault } from "./password-vault";
 import { startsOwnSandbox, workspaceOnlyRefusedText, workspaceOnlyUnavailable } from "./process-confinement";
 import {
@@ -10460,8 +10461,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (options.beforeProviderStart) yield* options.beforeProviderStart;
     if (this.#stopping) return;
     Effect.runFork(this.#watchRunnerRuns().pipe(Effect.forkIn(this.#scope)));
-    if (process.env.OPENBOT_OPENCODE_INFINITE_PROXY === "1") {
-      const sidecar = new OpenCodeInfiniteSidecarManager();
+    const infiniteSettings = readOpenCodeInfiniteSettings(this.#store.database.userDataPath);
+    if (infiniteSettings.enabled) {
+      const sidecar = new OpenCodeInfiniteSidecarManager({ binaryPath: infiniteSettings.sidecarPath });
       this.#infiniteSidecar = sidecar;
       yield* sidecar.start().pipe(
         Effect.mapError((cause) => new AgentLifecycleFailed({ operation: "start OpenCode Infinite sidecar", cause })),
@@ -11140,7 +11142,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   openCodeInfiniteSnapshot() {
     return this.#infiniteSidecar
       ? this.#infiniteSidecar.snapshot()
-      : Effect.fail(new Error("OpenCode Infinite integration is disabled. Set OPENBOT_OPENCODE_INFINITE_PROXY=1 and restart OpenBot."));
+      : Effect.fail(new Error("OpenCode Infinite integration is disabled. Enable it in openbot-opencode-infinite-v1.json and restart OpenBot."));
   }
 
   openCodeInfiniteRotate() {
