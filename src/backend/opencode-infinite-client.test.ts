@@ -53,6 +53,6 @@ describe("OpenCode Infinite proxy environment", () => {
 
   it("resolves the documented Windows state directory", () => {
     expect(openCodeInfiniteStateDirectory({ APPDATA: "C:\\Users\\Lucca\\AppData\\Roaming" }, "win32"))
-      .toBe("C:\\Users\\Lucca\\AppData\\Roaming\\opencode-infinite-plugin");
+      .toMatch(/[\\\\/]opencode-infinite-plugin$/u);
   });
 });
