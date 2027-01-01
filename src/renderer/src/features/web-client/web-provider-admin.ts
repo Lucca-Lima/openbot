@@ -87,6 +87,15 @@ import {
 import { PROVIDERS_V4_CAPABILITY, PROVIDERS_V4_ROUTES } from "@openbot/contracts/team-protocol/providers-v4";
 import { PROVIDERS_V5_CAPABILITY, PROVIDERS_V5_ROUTES } from "@openbot/contracts/team-protocol/providers-v5";
 import { PROVIDERS_V8_CAPABILITY, PROVIDERS_V8_ROUTES } from "@openbot/contracts/team-protocol/providers-v8";
+import {
+  decodeOpenCodeInfiniteActionResult,
+  decodeOpenCodeInfiniteSnapshot,
+} from "@openbot/contracts/ipc-provider-admin";
+import {
+  OPENCODE_INFINITE_CAPABILITY,
+  OPENCODE_INFINITE_ROUTES,
+  type OpenCodeInfiniteMode,
+} from "@openbot/contracts/team-protocol/opencode-infinite-v10";
 import { runTeamRequest } from "@openbot/team-client";
 import {
   type CustomProviderRoutes,
@@ -249,6 +258,19 @@ function webProviderAdmin(
     clearApiKey: async (provider, serverId) =>
       runTeamRequest(clearProviderApiKey(request(serverId), provider, keyRoutes())),
     getRuntimes: async (serverId) => runTeamRequest(getProviderRuntimes(request(serverId), runtimeRoutes())),
+    openCodeInfiniteStatus: async (serverId) =>
+      request(serverId)("POST", OPENCODE_INFINITE_ROUTES.status, decodeOpenCodeInfiniteSnapshot, {}),
+    openCodeInfiniteRotate: async (serverId) =>
+      request(serverId)("POST", OPENCODE_INFINITE_ROUTES.rotate, decodeOpenCodeInfiniteActionResult, {}),
+    openCodeInfiniteCheckIp: async (serverId) =>
+      request(serverId)("POST", OPENCODE_INFINITE_ROUTES.checkIp, decodeOpenCodeInfiniteActionResult, {}),
+    openCodeInfiniteClearBurned: async (serverId) =>
+      request(serverId)("POST", OPENCODE_INFINITE_ROUTES.clearBurned, decodeOpenCodeInfiniteActionResult, {}),
+    openCodeInfiniteSetMode: async (mode: OpenCodeInfiniteMode, serverId) =>
+      request(serverId)("POST", OPENCODE_INFINITE_ROUTES.setMode, decodeOpenCodeInfiniteActionResult, { mode }),
+    openCodeInfiniteSetAutoRoute: async (enabled: boolean, serverId) =>
+      request(serverId)("POST", OPENCODE_INFINITE_ROUTES.setAutoRoute, decodeOpenCodeInfiniteActionResult, { enabled }),
+
     downloadRuntime: async (provider, serverId) =>
       runTeamRequest(downloadProviderRuntime(request(serverId), provider, runtimeRoutes())),
     cancelRuntime: async (provider, serverId) =>
