@@ -18250,7 +18250,7 @@ try {
     });
     const status = await call("POST", OPENCODE_INFINITE_ROUTES.status, { ...v10, json: {} });
     check(
-      "an admin reads and saves persisted Infinite startup settings, while members cannot read them",
+      "an admin saves only absolute Infinite sidecar paths, while members cannot read startup settings",
       startupSettings.status === 200 &&
         field(startupSettings.body, "enabled") === false &&
         field(startupSettings.body, "sidecarPath") === null &&
@@ -18262,7 +18262,7 @@ try {
         isDeepStrictEqual(callsOf("openCodeInfiniteSaveSettings"), [
           [{ enabled: true, sidecarPath: absoluteSidecarPath }],
         ]),
-      [summary(startupSettings), summary(savedStartupSettings), summary(memberSettings), summary(unsupportedSettings)],
+      [summary(startupSettings), summary(savedStartupSettings), summary(relativeSidecarPath), summary(memberSettings), summary(unsupportedSettings)],
     );
     check(
       "an admin reads only the public Infinite status fields from the host",
