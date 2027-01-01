@@ -632,6 +632,7 @@ import type {
 } from "./ipc-messaging";
 import type { ProviderModelVisibility, ProviderModelVisibilityChange } from "./ipc-model-visibility";
 import type { OpenCodeInfiniteActionResult, OpenCodeInfiniteSnapshot } from "./ipc-provider-admin";
+import type { OpenCodeInfiniteMode } from "./team-protocol/opencode-infinite-v10";
 import type {
   NearAgentsInput,
   NearAllowPaymentInput,
@@ -1525,7 +1526,7 @@ export const IPC_ENDPOINTS = {
     openCodeInfiniteRotate: scopedQuery<OpenCodeInfiniteActionResult, "required">()("provider-admin:open-code-infinite-rotate"),
     openCodeInfiniteCheckIp: scopedQuery<OpenCodeInfiniteActionResult, "required">()("provider-admin:open-code-infinite-check-ip"),
     openCodeInfiniteClearBurned: scopedQuery<OpenCodeInfiniteActionResult, "required">()("provider-admin:open-code-infinite-clear-burned"),
-    openCodeInfiniteSetMode: scopedRequest<import("./team-protocol/opencode-infinite-v10").OpenCodeInfiniteMode, OpenCodeInfiniteActionResult, "required">()("provider-admin:open-code-infinite-set-mode"),
+    openCodeInfiniteSetMode: scopedRequest<OpenCodeInfiniteMode, OpenCodeInfiniteActionResult, "required">()("provider-admin:open-code-infinite-set-mode"),
     openCodeInfiniteSetAutoRoute: scopedRequest<boolean, OpenCodeInfiniteActionResult, "required">()("provider-admin:open-code-infinite-set-auto-route"),
     downloadRuntime: scopedRequest<DownloadableProviderId, ProviderRuntimeSnapshot, "required">()(
       "provider-admin:download-runtime",
