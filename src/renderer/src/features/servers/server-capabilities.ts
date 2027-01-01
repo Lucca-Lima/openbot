@@ -139,6 +139,7 @@ export function serverSupportsCapability(
       capability === "providers-v3" ||
       capability === "providers-v4" ||
       capability === "providers-v5" ||
+      capability === "opencode-infinite-control" ||
       capability === "custom-provider-harness-v1" ||
       capability === "custom-provider-edit-v1" ||
       capability === "custom-provider-harness-choice-v1" ||
