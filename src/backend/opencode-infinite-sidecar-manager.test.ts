@@ -359,4 +359,42 @@ describe("OpenCodeInfiniteSidecarManager", () => {
     }
   });
 
+
+  it("terminates a newly spawned child when shutdown begins during its health check", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "openbot-infinite-stop-starting-"));
+    const executable = join(directory, "infinite-sidecar");
+    await writeFile(executable, "#!/bin/sh\\nexit 0\\n");
+    await chmod(executable, 0o755);
+    const child = new EventEmitter() as unknown as ChildProcess;
+    const kill = vi.fn(() => true);
+    child.kill = kill;
+    const healthCheck = deferred<boolean>();
+    const healthCheckStarted = deferred<void>();
+    let healthChecks = 0;
+    const client = {
+      isHealthy: () => {
+        healthChecks += 1;
+        if (healthChecks === 1) return Promise.resolve(false);
+        healthCheckStarted.resolve();
+        return healthCheck.promise;
+      },
+    } as unknown as OpenCodeInfiniteClient;
+    const manager = new OpenCodeInfiniteSidecarManager({
+      client,
+      binaryPath: executable,
+      spawnProcess: (() => child) as unknown as typeof import("node:child_process").spawn,
+    });
+
+    try {
+      const starting = Effect.runPromise(manager.start());
+      await healthCheckStarted.promise;
+      Effect.runSync(manager.stop());
+      healthCheck.resolve(false);
+      await expect(starting).resolves.toEqual({ kind: "stopped" });
+      expect(kill).toHaveBeenCalledOnce();
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
 });
