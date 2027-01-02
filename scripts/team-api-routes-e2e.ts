@@ -18212,11 +18212,12 @@ try {
       protocol: 9,
       capabilities: [PROVIDERS_ADMIN_CAPABILITY],
     };
-    const legacyRoute = await call("POST", OPENCODE_INFINITE_ROUTES.settings, { ...protocol9, json: {} });
+    const legacySettings = await call("POST", OPENCODE_INFINITE_ROUTES.settings, { ...protocol9, json: {} });
+    const legacyStatus = await call("POST", OPENCODE_INFINITE_ROUTES.status, { ...protocol9, json: {} });
     check(
-      "OpenCode Infinite routes require protocol 10",
-      legacyRoute.status === 404,
-      summary(legacyRoute),
+      "OpenCode Infinite settings and runtime routes require protocol 10",
+      legacySettings.status === 404 && legacyStatus.status === 404,
+      [summary(legacySettings), summary(legacyStatus)],
     );
     const v10 = {
       token: adaToken,
