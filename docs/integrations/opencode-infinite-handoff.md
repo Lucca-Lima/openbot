@@ -73,12 +73,12 @@ Read the root `AGENTS.md`, `src/backend/AGENTS.md`, and the two OpenCode Infinit
 - The V10 Team API capability routes status and manual actions to the host that runs OpenCode Infinite.
 - Desktop IPC uses scoped endpoints and runtime decoders. Mode values are checked against the supported mode union.
 - The status response omits raw options, the gate URL, and the control token.
-- Renderer server-capability checks now recognise `opencode-infinite-control`.
+- The renderer checks the existing `providers-v1` admin capability and probes the settings route.
 - The web provider-admin adapter now has typed calls for Infinite status, rotate, IP check, clear burned accounts, mode selection, and auto-route control; these use the selected server's Team API request context.
-- The renderer provider settings panel now exposes Infinite status, rotate, IP check, clear burned accounts, mode selection, and explicit auto-route enable/disable actions. It uses the selected server's scoped provider-admin API and is gated by `opencode-infinite-control` plus server administration rights.
+- The renderer provider settings panel now exposes Infinite status, rotate, IP check, clear burned accounts, mode selection, and explicit auto-route enable/disable actions. It uses the selected server's scoped provider-admin API, requires protocol 10, and hides the integration when the host returns 404.
 - English and Portuguese provider strings were added for the new controls.
 - Persisted startup opt-in is implemented in `src/backend/opencode-infinite-settings.ts`; `enabled` defaults to false. The host provider settings panel can read/save the enabled flag and absolute `sidecarPath` (or use `INFINITE_SIDECAR` as fallback). Restart the host after saving.
-- `scripts/team-api-routes-e2e.ts` covers capability negotiation, status redaction, admin-only access, invalid modes, and manual actions. The script has not been run.
+- `scripts/team-api-routes-e2e.ts` covers the protocol 10 route gate, status redaction, admin-only access, invalid modes, and manual actions. The script has not been run.
 - Typecheck, lint, UI tests, and real-sidecar validation have not been run.
 
 

@@ -19,7 +19,10 @@ import { DEFAULT_MODEL_CAPABILITY } from "@openbot/contracts/team-protocol/defau
 import { EMAIL_CAPABILITY } from "@openbot/contracts/team-protocol/email-v1";
 import { GOOGLE_APPS_USAGE_CAPABILITY } from "@openbot/contracts/team-protocol/google-apps-usage-v1";
 import { OPENBOT_MCP_CAPABILITY } from "@openbot/contracts/team-protocol/openbot-mcp-v1";
-import { OPENCODE_INFINITE_CAPABILITY, OPENCODE_INFINITE_SETTINGS_CAPABILITY } from "@openbot/contracts/team-protocol/opencode-infinite-v10";
+import {
+  OPENCODE_INFINITE_CAPABILITY,
+  OPENCODE_INFINITE_SETTINGS_CAPABILITY,
+} from "@openbot/contracts/team-protocol/opencode-infinite-v10";
 import type { AppTextKey } from "@openbot/i18n";
 import { classifyFailure } from "@openbot/telemetry";
 import "@openbot/ui/features/servers/google-apps-usage.css";
