@@ -625,9 +625,13 @@ export interface OpenCodeInfiniteSettingsApi {
 }
 
 function isHttpNotFound(cause: unknown): boolean {
-  if (cause instanceof Error && /\\b404\\b/u.test(cause.message)) return true;
+  if (cause instanceof Error && /\b404\b/u.test(cause.message)) return true;
   if (typeof cause !== "object" || cause === null) return false;
-  return ("status" in cause && cause.status === 404) || ("statusCode" in cause && cause.statusCode === 404);
+  if (("status" in cause && cause.status === 404) || ("statusCode" in cause && cause.statusCode === 404))
+    return true;
+  if (!("cause" in cause) || typeof cause.cause !== "object" || cause.cause === null) return false;
+  return ("status" in cause.cause && cause.cause.status === 404) ||
+    ("statusCode" in cause.cause && cause.cause.statusCode === 404);
 }
 
 function OpenCodeInfiniteSettings(props: { api: OpenCodeInfiniteSettingsApi }) {

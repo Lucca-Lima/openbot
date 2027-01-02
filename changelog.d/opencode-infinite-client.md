@@ -26,3 +26,6 @@ Enabling the integration no longer requires an explicit executable path when the
 The settings save operation now permits automatic executable discovery. It rejects a relative `INFINITE_SIDECAR` only when that override would be used, rather than requiring an explicit executable path for all installations. Runtime validation remains outstanding.
 
 The authenticated loopback control client rejects HTTP redirects, keeping control requests on the configured local API endpoint. This has not been runtime-tested.
+
+
+The V10 route gate now rejects Infinite routes from protocol 9 peers. The feature uses the existing provider-admin capability because V10's released capability list cannot grow beyond 256 entries. The server settings UI checks route availability and hides the feature on hosts that return 404. The settings capability gate now uses the exported protocol constant.
