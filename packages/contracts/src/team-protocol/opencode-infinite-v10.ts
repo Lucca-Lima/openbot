@@ -10,9 +10,12 @@ import {
   string,
 } from "./admin-wire";
 import { isOneOf } from "../runtime-values";
+import { PROVIDERS_ADMIN_CAPABILITY } from "./providers-v1";
 
-export const OPENCODE_INFINITE_CAPABILITY = "opencode-infinite-control";
-export const OPENCODE_INFINITE_SETTINGS_CAPABILITY = "opencode-infinite-settings-v1";
+// OpenCode Infinite uses the existing provider-admin protocol capability.
+// This avoids adding new names to the frozen V10 capability list.
+export const OPENCODE_INFINITE_CAPABILITY = PROVIDERS_ADMIN_CAPABILITY;
+export const OPENCODE_INFINITE_SETTINGS_CAPABILITY = PROVIDERS_ADMIN_CAPABILITY;
 
 export const OPENCODE_INFINITE_MODES = [
   "AUTO",
