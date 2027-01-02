@@ -475,6 +475,7 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
     if (
       !props.providers ||
       !actionsAvailable() ||
+      (!local() && props.server.compatibility?.negotiatedProtocol !== 10) ||
       !serverCanAdminister(props.server, OPENCODE_INFINITE_CAPABILITY)
     )
       return undefined;

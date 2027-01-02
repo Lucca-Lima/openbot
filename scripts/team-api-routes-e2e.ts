@@ -913,7 +913,6 @@ import { PROVIDERS_V5_CAPABILITY, PROVIDERS_V5_ROUTES } from "@openbot/contracts
 import { PROVIDERS_V8_CAPABILITY, PROVIDERS_V8_ROUTES } from "@openbot/contracts/team-protocol/providers-v8";
 import {
   OPENCODE_INFINITE_CAPABILITY,
-  OPENCODE_INFINITE_SETTINGS_CAPABILITY,
   OPENCODE_INFINITE_ROUTES,
 } from "@openbot/contracts/team-protocol/opencode-infinite-v10";
 import { QueueEditRejectedError, TEAM_QUEUE_EDIT_CAPABILITY } from "@openbot/contracts/team-protocol/queue-edit-v1";

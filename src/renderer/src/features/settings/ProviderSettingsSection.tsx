@@ -624,9 +624,16 @@ export interface OpenCodeInfiniteSettingsApi {
   setAutoRoute: (enabled: boolean) => Promise<OpenCodeInfiniteActionResult>;
 }
 
+function isHttpNotFound(cause: unknown): boolean {
+  if (cause instanceof Error && /\\b404\\b/u.test(cause.message)) return true;
+  if (typeof cause !== "object" || cause === null) return false;
+  return ("status" in cause && cause.status === 404) || ("statusCode" in cause && cause.statusCode === 404);
+}
+
 function OpenCodeInfiniteSettings(props: { api: OpenCodeInfiniteSettingsApi }) {
   const { t, errorMessage } = useText();
   const [snapshot, setSnapshot] = createSignal<OpenCodeInfiniteSnapshot | null>(null);
+  const [supported, setSupported] = createSignal(false);
   const [settings, setSettings] = createSignal<OpenCodeInfiniteSettingsData>({ enabled: false, sidecarPath: null });
   const [sidecarPath, setSidecarPath] = createSignal("");
   const [settingsBusy, setSettingsBusy] = createSignal(false);
@@ -637,11 +644,15 @@ function OpenCodeInfiniteSettings(props: { api: OpenCodeInfiniteSettingsApi }) {
     if (!props.api.settingsAvailable) return;
     try {
       const value = await props.api.settings();
+      setSupported(true);
       setSettings(value);
       setSidecarPath(value.sidecarPath ?? "");
       if (value.enabled) void refresh();
     } catch (cause) {
-      setError(errorMessage(cause, t("provider.infinite.failed")));
+      if (!isHttpNotFound(cause)) {
+        setSupported(true);
+        setError(errorMessage(cause, t("provider.infinite.failed")));
+      }
     }
   }
 
@@ -695,8 +706,9 @@ function OpenCodeInfiniteSettings(props: { api: OpenCodeInfiniteSettingsApi }) {
   });
 
   return (
-    <section class="settings-provider-section">
-      <Text>{t("provider.infinite.title")}</Text>
+    <Show when={supported()}>
+      <section class="settings-provider-section">
+        <Text>{t("provider.infinite.title")}</Text>
       <Show when={props.api.settingsAvailable}>
         <label for="open-code-infinite-enabled">
           <Checkbox
@@ -813,7 +825,8 @@ function OpenCodeInfiniteSettings(props: { api: OpenCodeInfiniteSettingsApi }) {
           {t("provider.infinite.unavailable")}
         </Text>
       </Show>
-    </section>
+      </section>
+    </Show>
   );
 }
 
