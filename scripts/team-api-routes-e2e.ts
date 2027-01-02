@@ -18208,30 +18208,22 @@ try {
   }
 
   {
-    const [newest, older] = await checkAdvertised(
-      "the host advertises OpenCode Infinite controls to protocol 10 peers only",
-      OPENCODE_INFINITE_CAPABILITY,
-      10,
-    );
+    const protocol9 = {
+      token: adaToken,
+      protocol: 9,
+      capabilities: [PROVIDERS_ADMIN_CAPABILITY],
+    };
+    const legacyRoute = await call("POST", OPENCODE_INFINITE_ROUTES.settings, { ...protocol9, json: {} });
     check(
-      "OpenCode Infinite control capability is absent from protocol 9 peers",
-      list(field(newest.body, "capabilities")).includes(OPENCODE_INFINITE_CAPABILITY) &&
-        list(field(newest.body, "capabilities")).includes(OPENCODE_INFINITE_SETTINGS_CAPABILITY) &&
-        !list(field(older.body, "capabilities")).includes(OPENCODE_INFINITE_CAPABILITY) &&
-        !list(field(older.body, "capabilities")).includes(OPENCODE_INFINITE_SETTINGS_CAPABILITY),
-      [summary(newest), summary(older)],
+      "OpenCode Infinite routes require protocol 10",
+      legacyRoute.status === 404,
+      summary(legacyRoute),
     );
     const v10 = {
       token: adaToken,
       protocol: TEAM_PROTOCOL_V10,
-      capabilities: [OPENCODE_INFINITE_CAPABILITY, OPENCODE_INFINITE_SETTINGS_CAPABILITY],
-    };
-    const runtimeOnly = {
-      token: adaToken,
-      protocol: TEAM_PROTOCOL_V10,
       capabilities: [OPENCODE_INFINITE_CAPABILITY],
     };
-    const unsupportedSettings = await call("POST", OPENCODE_INFINITE_ROUTES.settings, { ...runtimeOnly, json: {} });
     const startupSettings = await call("POST", OPENCODE_INFINITE_ROUTES.settings, { ...v10, json: {} });
     const absoluteSidecarPath =
       process.platform === "win32" ? "C:\\OpenCode\\infinite-sidecar.exe" : "/opt/OpenCode/infinite-sidecar";
@@ -18258,11 +18250,10 @@ try {
         field(savedStartupSettings.body, "enabled") === true &&
         relativeSidecarPath.status === 400 &&
         memberSettings.status === 403 &&
-        unsupportedSettings.status === 400 &&
         isDeepStrictEqual(callsOf("openCodeInfiniteSaveSettings"), [
           [{ enabled: true, sidecarPath: absoluteSidecarPath }],
         ]),
-      [summary(startupSettings), summary(savedStartupSettings), summary(relativeSidecarPath), summary(memberSettings), summary(unsupportedSettings)],
+      [summary(startupSettings), summary(savedStartupSettings), summary(relativeSidecarPath), summary(memberSettings)],
     );
     check(
       "an admin reads only the public Infinite status fields from the host",

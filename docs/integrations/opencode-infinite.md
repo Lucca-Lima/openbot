@@ -89,10 +89,10 @@ when the opt-in flag is enabled, and stops only a child it owns after provider c
 - The client exposes status, options read/update, IP check, clear-burned, auto-route, mode selection, and new-IP operations.
 - `src/backend/opencode-infinite-sidecar-manager.ts` adopts a healthy protocol-2 sidecar or starts the executable from `sidecarPath`, `INFINITE_SIDECAR`, `INFINITE_INSTALL_DIR`, the standard plugin install, or the host `PATH` in that order; it never kills unknown processes.
 - `AgentService` starts the manager before provider startup. Shutdown captures active provider/profile clients and attempts to stop them before sidecar cleanup, including when an earlier shutdown operation fails.
-- Desktop IPC endpoints validate renderer inputs. Joined-server requests use the `opencode-infinite-control` V10 capability and execute on the selected host.
+- Desktop IPC endpoints validate renderer inputs. Joined-server requests use the existing `providers-v1` capability because the frozen V10 capability list is at its 256-name limit. Infinite routes reject protocol 9 requests; protocol 10 is required.
 - Renderer server-capability checks now recognise `opencode-infinite-control`, allowing the settings surface to gate controls by the selected host's advertised capability.
 - The web provider-admin adapter now exposes typed Team API calls for Infinite status, rotate, IP check, clear burned accounts, mode selection, and auto-route control, scoped to the selected remote server.
-- The renderer settings panel reads and saves the persisted enable flag and absolute executable path through scoped IPC and additive Team API routes. The startup settings routes use the separate `opencode-infinite-settings-v1` capability so older hosts that only advertise `opencode-infinite-control` continue to show the runtime controls without exposing unsupported settings actions. Changes take effect after the host restarts.
+- The renderer settings panel reads and saves the persisted enable flag and absolute executable path through scoped IPC and additive Team API routes. Runtime controls and startup settings share the existing `providers-v1` capability. The route itself requires protocol 10; protocol 9 peers receive 404. The client must not treat the shared provider capability as proof that an older protocol peer implements Infinite routes. Changes take effect after the host restarts.
 - Do not claim that tests pass. No local test or typecheck run has been confirmed for this branch.
 
 ## License and distribution

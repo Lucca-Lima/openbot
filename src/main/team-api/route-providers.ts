@@ -108,6 +108,8 @@ export async function routeProviders(
 ): Promise<RouteOutcome> {
   const { method, url, capabilities, member, request, json } = context;
   if (method !== "POST" || !ROUTES.has(url.pathname)) return "unmatched";
+  if ((INFINITE_ROUTES.has(url.pathname) || INFINITE_SETTINGS_ROUTES.has(url.pathname)) && context.protocol < 10)
+    return "unmatched";
   const providers = admin?.providers;
   const capability = providersCapability(url.pathname);
   if (!providers || !capabilities.has(capability))
