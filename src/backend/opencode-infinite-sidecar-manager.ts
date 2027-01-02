@@ -1,7 +1,7 @@
-import { access, readdir, stat } from "node:fs/promises";
+import { type ChildProcess, spawn } from "node:child_process";
 import { constants as fsConstants } from "node:fs";
+import { access, readdir, stat } from "node:fs/promises";
 import { delimiter, isAbsolute, join, resolve } from "node:path";
-import { spawn, type ChildProcess } from "node:child_process";
 import { Effect } from "effect";
 import { OpenCodeInfiniteClient, type OpenCodeInfiniteStatus } from "./opencode-infinite-client";
 
@@ -25,14 +25,16 @@ export class OpenCodeInfiniteSidecarManager {
   #starting: Promise<OpenCodeInfiniteSidecarState> | null = null;
   #stopped = false;
 
-  constructor(options: {
-    readonly client?: OpenCodeInfiniteClient;
-    readonly binaryPath?: string;
-    readonly spawnProcess?: typeof spawn;
-    readonly startTimeoutMs?: number;
-    readonly healthIntervalMs?: number;
-    readonly stopGracePeriodMs?: number;
-  } = {}) {
+  constructor(
+    options: {
+      readonly client?: OpenCodeInfiniteClient;
+      readonly binaryPath?: string;
+      readonly spawnProcess?: typeof spawn;
+      readonly startTimeoutMs?: number;
+      readonly healthIntervalMs?: number;
+      readonly stopGracePeriodMs?: number;
+    } = {},
+  ) {
     this.#client = options.client ?? new OpenCodeInfiniteClient();
     this.#binaryPath = options.binaryPath?.trim() || process.env.INFINITE_SIDECAR?.trim() || undefined;
     this.#spawnProcess = options.spawnProcess ?? spawn;
@@ -71,9 +73,9 @@ export class OpenCodeInfiniteSidecarManager {
       detached: false,
     });
     this.#child = child;
-    let spawnError: Error | null = null;
+    const spawnError: { error: Error | null } = { error: null };
     child.once("error", (error) => {
-      spawnError = error;
+      spawnError.error = error;
       if (this.#child === child) this.#child = null;
     });
     child.once("exit", () => {
@@ -87,8 +89,8 @@ export class OpenCodeInfiniteSidecarManager {
           this.#stopOwnedChild(child);
           return { kind: "stopped" };
         }
-        if (spawnError) {
-          throw new Error(`OpenCode Infinite sidecar failed to start: ${spawnError.message}`);
+        if (spawnError.error) {
+          throw new Error(`OpenCode Infinite sidecar failed to start: ${spawnError.error.message}`);
         }
         const healthy = await this.#client.isHealthy();
         if (this.#stopped) {
@@ -139,7 +141,10 @@ export class OpenCodeInfiniteSidecarManager {
     const executableName = process.platform === "win32" ? "infinite-sidecar.exe" : "infinite-sidecar";
     const candidates = [
       ...(await this.#installedPluginBinaryCandidates(executableName)),
-      ...(process.env.PATH ?? "").split(delimiter).filter(Boolean).map((directory) => resolve(directory, executableName)),
+      ...(process.env.PATH ?? "")
+        .split(delimiter)
+        .filter(Boolean)
+        .map((directory) => resolve(directory, executableName)),
     ];
     for (const candidate of candidates) {
       try {
@@ -147,9 +152,7 @@ export class OpenCodeInfiniteSidecarManager {
         if (!binaryInfo.isFile()) continue;
         await access(candidate, process.platform === "win32" ? undefined : fsConstants.X_OK);
         return candidate;
-      } catch {
-        continue;
-      }
+      } catch {}
     }
 
     throw new Error(
@@ -186,9 +189,7 @@ export class OpenCodeInfiniteSidecarManager {
           try {
             const info = await stat(directory);
             versions.push({ directory, modifiedAt: info.mtimeMs });
-          } catch {
-            continue;
-          }
+          } catch {}
         }
         versions.sort((left, right) => right.modifiedAt - left.modifiedAt);
         pluginDirectories.push(...versions.map((version) => join(version.directory, "plugin")));
@@ -212,13 +213,19 @@ export class OpenCodeInfiniteSidecarManager {
         if (this.#stopped || !(await this.#client.isHealthy())) return { kind: "stopped" } as const;
         const status = await this.#client.getStatus();
         if (this.#stopped) return { kind: "stopped" } as const;
-        return this.#child ? { kind: "owned", status } : { kind: "adopted", status };
+        return this.#child ? { kind: "owned" as const, status } : { kind: "adopted" as const, status };
       },
       catch: (error) => (error instanceof Error ? error : new Error(String(error))),
     });
   }
 
-  snapshot(): Effect.Effect<{ readonly state: OpenCodeInfiniteSidecarState; readonly options: import("./opencode-infinite-client").OpenCodeInfiniteOptions }, Error> {
+  snapshot(): Effect.Effect<
+    {
+      readonly state: Exclude<OpenCodeInfiniteSidecarState, { readonly kind: "stopped" }>;
+      readonly options: import("./opencode-infinite-client").OpenCodeInfiniteOptions;
+    },
+    Error
+  > {
     return Effect.tryPromise({
       try: async () => {
         if (this.#stopped || !(await this.#client.isHealthy())) {
@@ -226,9 +233,7 @@ export class OpenCodeInfiniteSidecarManager {
         }
         const status = await this.#client.getStatus();
         if (this.#stopped) throw new Error("OpenCode Infinite is shutting down.");
-        const state: OpenCodeInfiniteSidecarState = this.#child
-          ? { kind: "owned", status }
-          : { kind: "adopted", status };
+        const state = this.#child ? { kind: "owned" as const, status } : { kind: "adopted" as const, status };
         const options = await this.#client.getOptions();
         if (this.#stopped) throw new Error("OpenCode Infinite is shutting down.");
         return { state, options };
@@ -249,11 +254,15 @@ export class OpenCodeInfiniteSidecarManager {
     return this.#runControl(() => this.#client.clearBurned());
   }
 
-  setMode(mode: import("./opencode-infinite-client").OpenCodeInfiniteMode): Effect.Effect<import("./opencode-infinite-client").OpenCodeInfiniteActionResult, Error> {
+  setMode(
+    mode: import("./opencode-infinite-client").OpenCodeInfiniteMode,
+  ): Effect.Effect<import("./opencode-infinite-client").OpenCodeInfiniteActionResult, Error> {
     return this.#runControl(() => this.#client.setMode(mode));
   }
 
-  setAutoRoute(enabled: boolean): Effect.Effect<import("./opencode-infinite-client").OpenCodeInfiniteActionResult, Error> {
+  setAutoRoute(
+    enabled: boolean,
+  ): Effect.Effect<import("./opencode-infinite-client").OpenCodeInfiniteActionResult, Error> {
     return this.#runControl(() => this.#client.setAutoRoute(enabled));
   }
 

@@ -19,6 +19,10 @@ import {
   decodeRegistryInstallResult,
   decodeRegistryOperations,
 } from "@openbot/contracts/ipc";
+import {
+  decodeOpenCodeInfiniteActionResult,
+  decodeOpenCodeInfiniteSnapshot,
+} from "@openbot/contracts/ipc-provider-admin";
 import { ACP_REGISTRY_ROUTES } from "@openbot/contracts/team-protocol/acp-registry-v1";
 import { AGENT_CYBER_ACCESS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-cyber-access-v1";
 import { CLAUDE_API_KEY_CAPABILITY } from "@openbot/contracts/team-protocol/claude-api-key-v1";
@@ -47,6 +51,10 @@ import {
 import { CUSTOM_PROVIDER_UNREADABLE_CAPABILITY } from "@openbot/contracts/team-protocol/custom-provider-unreadable-v1";
 import { DEFAULT_MODEL_CAPABILITY } from "@openbot/contracts/team-protocol/default-model-v1";
 import { LIVE_VOICE_ACCOUNT_CAPABILITY } from "@openbot/contracts/team-protocol/live-voice-account-v1";
+import {
+  OPENCODE_INFINITE_ROUTES,
+  type OpenCodeInfiniteMode,
+} from "@openbot/contracts/team-protocol/opencode-infinite-v10";
 import { PROVIDER_ACCOUNT_CODE_CAPABILITY } from "@openbot/contracts/team-protocol/provider-account-code-v1";
 import {
   PROVIDER_ACCOUNT_API_KEYS_CAPABILITY,
@@ -92,14 +100,6 @@ import {
 import { PROVIDERS_V4_CAPABILITY, PROVIDERS_V4_ROUTES } from "@openbot/contracts/team-protocol/providers-v4";
 import { PROVIDERS_V5_CAPABILITY, PROVIDERS_V5_ROUTES } from "@openbot/contracts/team-protocol/providers-v5";
 import { PROVIDERS_V8_CAPABILITY, PROVIDERS_V8_ROUTES } from "@openbot/contracts/team-protocol/providers-v8";
-import {
-  decodeOpenCodeInfiniteActionResult,
-  decodeOpenCodeInfiniteSnapshot,
-} from "@openbot/contracts/ipc-provider-admin";
-import {
-  OPENCODE_INFINITE_ROUTES,
-  type OpenCodeInfiniteMode,
-} from "@openbot/contracts/team-protocol/opencode-infinite-v10";
 import { runTeamRequest } from "@openbot/team-client";
 import {
   type CustomProviderRoutes,
@@ -265,7 +265,10 @@ function webProviderAdmin(
     openCodeInfiniteSettings: async (serverId) =>
       request(serverId)("POST", OPENCODE_INFINITE_ROUTES.settings, decodeOpenCodeInfiniteSettings, {}),
     openCodeInfiniteSaveSettings: async (settings, serverId) =>
-      request(serverId)("POST", OPENCODE_INFINITE_ROUTES.saveSettings, decodeOpenCodeInfiniteSettings, settings),
+      request(serverId)("POST", OPENCODE_INFINITE_ROUTES.saveSettings, decodeOpenCodeInfiniteSettings, {
+        enabled: settings.enabled,
+        sidecarPath: settings.sidecarPath,
+      }),
     openCodeInfiniteStatus: async (serverId) =>
       request(serverId)("POST", OPENCODE_INFINITE_ROUTES.status, decodeOpenCodeInfiniteSnapshot, {}),
     openCodeInfiniteRotate: async (serverId) =>

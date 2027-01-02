@@ -47,6 +47,13 @@ import {
   CUSTOM_PROVIDER_UNREADABLE_CAPABILITY,
   CUSTOM_PROVIDER_UNREADABLE_ROUTES,
 } from "@openbot/contracts/team-protocol/custom-provider-unreadable-v1";
+import {
+  OPENCODE_INFINITE_CAPABILITY,
+  OPENCODE_INFINITE_MODES,
+  OPENCODE_INFINITE_ROUTES,
+  OPENCODE_INFINITE_SETTINGS_CAPABILITY,
+  type OpenCodeInfiniteMode,
+} from "@openbot/contracts/team-protocol/opencode-infinite-v10";
 import { PROVIDERS_ADMIN_CAPABILITY, PROVIDERS_ADMIN_ROUTES } from "@openbot/contracts/team-protocol/providers-v1";
 import {
   PROVIDERS_RUNTIMES_V2_CAPABILITY,
@@ -69,13 +76,6 @@ import {
   PROVIDERS_V5_RUNTIME_PROVIDERS,
 } from "@openbot/contracts/team-protocol/providers-v5";
 import { PROVIDERS_V8_CAPABILITY, PROVIDERS_V8_ROUTES } from "@openbot/contracts/team-protocol/providers-v8";
-import {
-  OPENCODE_INFINITE_CAPABILITY,
-  OPENCODE_INFINITE_SETTINGS_CAPABILITY,
-  OPENCODE_INFINITE_MODES,
-  OPENCODE_INFINITE_ROUTES,
-  type OpenCodeInfiniteMode,
-} from "@openbot/contracts/team-protocol/opencode-infinite-v10";
 import { sourceText } from "@openbot/i18n/source";
 import { redactText, registerSecretValue } from "@openbot/logging";
 import { Effect } from "effect";
@@ -149,7 +149,7 @@ export async function routeProviders(
         await runCauseEffect(service.cancelProviderCodeLogin(parsed(hostProvider, body)));
         return json(200, {});
       case OPENCODE_INFINITE_ROUTES.settings:
-        return json(200, await runCauseEffect(service.openCodeInfiniteSettings()));
+        return json(200, service.openCodeInfiniteSettings());
       case OPENCODE_INFINITE_ROUTES.saveSettings: {
         const settings = parsed(infiniteSettings, body);
         return json(200, await runCauseEffect(service.openCodeInfiniteSaveSettings(settings)));
@@ -674,12 +674,16 @@ function wireSnapshotV5(snapshot: ProviderRuntimeSnapshot): WireProviderRuntimeS
 }
 
 function infiniteSettings(body: DynamicRecord) {
+  const enabled = body.enabled;
+  const sidecarPath = body.sidecarPath;
+
   if (
-    typeof body.enabled !== "boolean" ||
-    (body.sidecarPath !== null &&
-      (typeof body.sidecarPath !== "string" || body.sidecarPath.length > 4096 || !isAbsolute(body.sidecarPath)))
-  ) throw new Error("Invalid OpenCode Infinite settings.");
-  return { enabled: body.enabled, sidecarPath: body.sidecarPath as string | null };
+    typeof enabled !== "boolean" ||
+    (sidecarPath !== null && (typeof sidecarPath !== "string" || sidecarPath.length > 4096 || !isAbsolute(sidecarPath)))
+  )
+    throw new Error("Invalid OpenCode Infinite settings.");
+
+  return { enabled, sidecarPath };
 }
 
 function infiniteMode(body: DynamicRecord): OpenCodeInfiniteMode {
