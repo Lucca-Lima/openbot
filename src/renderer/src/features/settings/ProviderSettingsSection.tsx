@@ -689,13 +689,10 @@ function OpenCodeInfiniteSettings(props: { api: OpenCodeInfiniteSettingsApi }) {
     }
   }
 
-  createEffect(
-    () => props.api.settingsAvailable,
-    (settingsAvailable) => {
-      if (settingsAvailable) void loadSettings();
-      else void refresh();
-    },
-  );
+  createEffect(() => {
+    if (props.api.settingsAvailable) void loadSettings();
+    else void refresh();
+  });
 
   return (
     <section class="settings-provider-section">
